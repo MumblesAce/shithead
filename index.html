@@ -210,6 +210,15 @@ details.rules[open] summary::after{content:'Done'}
 .pile .cnt{position:absolute;bottom:-9px;left:50%;translate:-50% 0;background:var(--ink);color:var(--cream);font-size:12px;font-weight:800;padding:2px 8px;border-radius:10px;white-space:nowrap;z-index:6}
 .flash{position:absolute;inset:-40% -10%;border-radius:50%;background:radial-gradient(circle,#ffe17a 0,#ff8a2b 30%,rgba(255,106,31,.5) 48%,transparent 68%);animation:burnfx .9s ease-out forwards;pointer-events:none;z-index:4}
 @keyframes burnfx{0%{opacity:0;scale:.4}18%{opacity:1}100%{opacity:0;scale:1.3}}
+.pile .card.hot{box-shadow:0 0 0 3px var(--flame),0 0 18px rgba(255,106,31,.85)}
+.pile .card.away{animation:burnaway .5s ease-in forwards}
+.pile .card.in.away{animation:land .35s ease-out backwards,burnaway .5s ease-in forwards}
+@keyframes burnaway{55%{filter:brightness(1.5) sepia(1) saturate(4)}100%{opacity:0;scale:.6;filter:brightness(2) sepia(1) saturate(6)}}
+.pile .later{animation:rise .3s ease-out backwards}
+.burnbox{position:relative;z-index:5;display:flex;align-items:center;gap:10px;background:var(--flame);color:#fff;border-radius:14px;padding:7px 14px 7px 9px;box-shadow:0 4px 0 rgba(0,0,0,.35);margin-top:10px;max-width:100%;animation:pop .25s ease-out}
+.burnbox svg{width:26px;height:26px;flex:none}
+.burnbox b{display:block;font:400 19px/1.05 'Alfa Slab One',Georgia,serif}
+.burnbox span{font-weight:700;font-size:13.5px;line-height:1.25}
 .need{background:var(--ink);color:var(--cream);font-weight:800;font-size:13px;line-height:1.25;padding:4px 11px;border-radius:12px;text-align:center}
 .need.any{background:var(--teal);color:#fff}
 .ticker{font-size:13.5px;font-weight:700;text-align:center;max-width:36ch;line-height:1.3;color:var(--cream);margin-top:8px;min-height:1.3em}
@@ -470,6 +479,7 @@ const Engine = (() => {
     checkOut(st, p, ev);
     if (ev.burn) {
       ev.burnt = st.pile.length;
+      ev.burnShow = st.pile.slice(-4).map(c => c.id);
       st.burned += st.pile.length; st.pile = [];
       if (finishIfOver(st, ev)) return log(st, ev);
       ev.again = !p.place;
@@ -554,10 +564,11 @@ const Engine = (() => {
     const p = st.players[pi];
     if (source(p) === 'down') return err('Flip one of your face-down cards');
     const n = st.pile.length;
+    const blocked = p.hand.length && !p.hand.some(c => canPlay(st, c.r)) && p.up.some(c => canPlay(st, c.r)) ? p.hand.length : 0;
     p.hand.push(...st.pile);
     st.pile = []; st.jump = null;
     st.turn = nextIdx(st, pi, 1);
-    return log(st, { type: 'pickup', pi, n });
+    return log(st, { type: 'pickup', pi, n, blocked });
   }
 
   function jumpIn(st, pi) {
@@ -604,9 +615,6 @@ const Engine = (() => {
       return { type: 'play', ids: [(has10 && st.pile.length >= 3 ? by[10] : (has2 || has5 || has10))[0].id] };
     if (normal.length > 1 && rnd(st) < 0.15) return { type: 'play', ids: ids(normal[1]) };
     if (normal.length) return { type: 'play', ids: ids(normal[0]) };
-    // Only magic cards left: a small, low pile is cheaper to take than wasting a 2 or 10.
-    if (src === 'hand' && st.draw.length && st.pile.length && st.pile.length <= 2 && st.pile.every(c => c.r <= 6))
-      return { type: 'pickup' };
     if (has10 && (st.pile.length >= 4 || (!has2 && !has5))) return { type: 'play', ids: [by[10][0].id] };
     if (has2) return { type: 'play', ids: [by[2][0].id] };
     if (has5) return { type: 'play', ids: ids(5) };
@@ -707,8 +715,8 @@ settings.rules = Object.assign({}, E.DEFAULT_RULES, settings.rules || {});
 const tally = store.get('tally', {});
 let ME = 0;
 let S = null, timer = 0, ac = null;
-const REVEAL_MS = 2900;
-const ui = { reveal: null, sel: [], selFrom: '', swapSel: null, bubbles: {}, evAt: 0, ev: null, ticker: '', msg: '', msgAt: 0, jumpAt: 0, jumpMs: 0, turnSeq: -1, quitArm: false, resultShown: false };
+const REVEAL_MS = 2900, BURN_HOLD = 1300, BURN_MS = 2800;
+const ui = { burn: null, reveal: null, sel: [], selFrom: '', swapSel: null, bubbles: {}, evAt: 0, ev: null, ticker: '', msg: '', msgAt: 0, jumpAt: 0, jumpMs: 0, turnSeq: -1, quitArm: false, resultShown: false };
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const rn = r => E.rankName(r);
@@ -1186,7 +1194,7 @@ function startGame() {
   enterGame();
 }
 function resetUi() {
-  Object.assign(ui, { reveal: null, sel: [], swapSel: null, bubbles: {}, ev: null, evAt: 0, ticker: S && S.last ? describe(S.last) || '' : '', msg: '', jumpAt: 0, turnSeq: -1, resultShown: S ? S.phase === 'over' : false, quitArm: false });
+  Object.assign(ui, { burn: null, reveal: null, sel: [], swapSel: null, bubbles: {}, ev: null, evAt: 0, ticker: S && S.last ? describe(S.last) || '' : '', msg: '', jumpAt: 0, turnSeq: -1, resultShown: S ? S.phase === 'over' : false, quitArm: false });
 }
 function enterGame() {
   $('#lobby').hidden = true; $('#room').hidden = true; $('#game').hidden = false; closeModal();
@@ -1225,7 +1233,7 @@ function schedule() {
   }
   if (S.phase !== 'play') return;
   const meOut = !!S.players[ME].place, speed = meOut ? 0.45 : 1;
-  const hold = ui.reveal ? Math.max(0, ui.reveal.at + REVEAL_MS - 500 - Date.now()) : 0;
+  const hold = Math.max(0, (ui.reveal ? ui.reveal.at + REVEAL_MS - 500 : 0) - Date.now(), (ui.burn ? ui.burn.at + BURN_MS - 300 : 0) - Date.now());
   if (S.jump) {
     const j = S.jump, jp = S.players[j.pi];
     if (jp.bot) { timer = setTimeout(() => botAct(() => E.jumpIn(S, j.pi)), hold + paceMs() * 0.6 * speed); return; }
@@ -1287,7 +1295,11 @@ function describe(ev) {
   const w = who(ev.pi);
   if (ev.type === 'begin') return ev.pi === ME ? `You've got the lowest card${ev.rank ? ' (' + rn(ev.rank) + ')' : ''}, so you start.` : `${w} has the lowest card${ev.rank ? ' (' + rn(ev.rank) + ')' : ''} and starts.`;
   if (!['play', 'pickup', 'flipfail'].includes(ev.type)) return null;
-  if (ev.type === 'pickup') return `${w} picked up ${ev.n} card${ev.n === 1 ? '' : 's'}.`;
+  if (ev.type === 'pickup') {
+    const t = `${w} picked up ${ev.n} card${ev.n === 1 ? '' : 's'}.`;
+    if (!ev.blocked || ev.pi === ME) return t;
+    return `${t} ${w} still had ${ev.blocked === 1 ? 'a card' : ev.blocked + ' cards'} in hand, so couldn't use the table cards yet.`;
+  }
   if (ev.type === 'flipfail') return `${w} flipped ${lab(ev.card)} blind. No good, so ${ev.pi === ME ? 'you pick' : 'picks'} up ${ev.n}.`;
   let t = ev.from === 'down' ? `${w} flipped ${cardsLabel(ev.cards)} blind and it goes.` : `${w} ${ev.jump ? 'jumped in with' : 'played'} ${cardsLabel(ev.cards)}.`;
   if (ev.burn) t += ev.burn === 'ten' ? ' Burned!' : ' Four of a kind, burned!';
@@ -1300,6 +1312,7 @@ function bubble(i, text, cls = '') { if (i !== ME) ui.bubbles[i] = { text, cls, 
 function onEvent(ev) {
   ui.ev = ev; ui.evAt = Date.now();
   const d = describe(ev); if (d) ui.ticker = d;
+  ui.burn = ev.type === 'play' && ev.burn && ev.burnShow ? { at: Date.now(), ev } : null;
   const blind = ev.type === 'flipfail' || (ev.type === 'play' && ev.from === 'down');
   ui.reveal = blind ? { pi: ev.pi, card: ev.type === 'flipfail' ? ev.card : ev.cards[0], ok: ev.type !== 'flipfail', n: ev.n, burn: ev.burn, again: ev.again, out: ev.out, skipped: ev.skipped || [], at: Date.now() } : null;
   if (blind) {
@@ -1310,7 +1323,12 @@ function onEvent(ev) {
     if (!ok) { bubble(ev.pi, `Blind ${lab(ev.card)} · picks up`, isRed(ev.card) ? 'red' : ''); return; }
   }
   if (ev.type === 'play') {
-    if (ev.burn) { bubble(ev.pi, (ev.jump ? 'Jumped in! ' : '') + 'Burned! Again', 'burn'); sfx('burn'); }
+    if (ev.burn) {
+      bubble(ev.pi, (ev.jump ? 'Jumped in! ' : '') + 'Burned! Again', 'burn');
+      if (ev.from !== 'down') sfx('card');
+      setTimeout(() => sfx('burn'), BURN_HOLD);
+      setTimeout(render, BURN_HOLD + 520); setTimeout(render, BURN_MS + 60);
+    }
     else { bubble(ev.pi, (ev.from === 'down' ? 'Blind ' : '') + cardsLabel(ev.cards) + (ev.again ? ' · again' : ''), ev.cards.every(isRed) ? 'red' : ''); if (ev.from !== 'down') sfx('card'); }
     ev.skipped.forEach(i => bubble(i, 'Skipped', 'skip'));
     if (ev.skipped.length) sfx('skip');
@@ -1384,7 +1402,27 @@ function renderTable() {
   }).join('');
   let empty = '<span class="empty slab">the pile</span>';
   if (last && last.burn) empty = `<span class="empty slab burnt-msg">Burned!</span>`;
-  const burnFx = last && last.burn && Date.now() - ui.evAt < 900 && ui.ev === last ? '<span class="flash"></span>' : '';
+  let burnFx = '', pileInner = S.pile.length ? pileCards : empty, cntTxt = S.pile.length ? `${S.pile.length} in pile` : '';
+  const bn = ui.burn, bAge = bn ? Date.now() - bn.at : 1e9;
+  let burnBox = '';
+  if (bn && bAge < BURN_MS) {
+    const be = bn.ev, ids = be.burnShow, bx0 = (pw - (cw + (ids.length - 1) * off)) / 2;
+    const cards = ids.map((id, i) => {
+      const c = { r: { J: 11, Q: 12, K: 13, A: 14 }[id.slice(0, -1)] || +id.slice(0, -1), s: id.slice(-1), id };
+      const hot = be.burn === 'ten' ? be.cards.includes(id) : c.r === be.rank;
+      const cls = (hot ? 'hot ' : '') + (bAge < 400 && be.cards.includes(id) ? 'in ' : '') + 'away';
+      return cardHTML(c, cls, '', `left:${bx0 + i * off}px;z-index:${i + 2};animation-delay:${bAge < 400 && be.cards.includes(id) ? -bAge + 'ms,' : ''}${BURN_HOLD - bAge}ms`, 'div');
+    }).join('');
+    pileInner = `<span class="empty slab burnt-msg later" style="animation-delay:${BURN_HOLD + 300 - bAge}ms">Burned!</span>${cards}`;
+    if (bAge > BURN_HOLD - 100 && bAge < BURN_HOLD + 900) burnFx = `<span class="flash" style="animation-delay:${BURN_HOLD - bAge}ms"></span>`;
+    cntTxt = `${be.burnt} cards burned`;
+    const names = { 11: 'jacks', 12: 'queens', 13: 'kings', 14: 'aces' };
+    const why = be.burn === 'ten' ? 'A 10 burns the pile' : `Four ${names[be.rank] || be.rank + 's'} in a row burn the pile`;
+    const wName = be.pi === ME ? 'You' : S.players[be.pi].name;
+    const next = be.out ? (be.pi === ME ? "And you're out!" : `${wName} is out!`) : be.again ? (be.pi === ME ? 'Your go again.' : `${wName} goes again.`) : '';
+    const lead = be.jump ? `${wName} jumped in. ` : be.from === 'down' ? `${wName} flipped it blind. ` : '';
+    burnBox = `<div class="burnbox" role="status">${ICON.burn}<span><b>Burned!</b>${esc(lead + why + '. ' + next)}</span></div>`;
+  }
   let needTxt = '';
   if (showNeed) {
     const ml = magicList();
@@ -1414,11 +1452,11 @@ function renderTable() {
   tb.innerHTML = `
     <div class="trow">
       <div class="deck ${S.draw.length ? '' : 'empty'}"><div class="stack">${S.draw.length ? '<i class="back"></i>' + (S.draw.length > 1 ? '<i class="back"></i>' : '') + (S.draw.length > 6 ? '<i class="back"></i>' : '') : ''}</div>Deck<br>${S.draw.length}</div>
-      <div class="pile" style="--cw:${cw}px;--ch:${ch}px;--pw:${pw}px">${S.pile.length ? pileCards : empty}${burnFx}${S.pile.length ? `<span class="cnt">${S.pile.length} in pile</span>` : ''}</div>
+      <div class="pile" style="--cw:${cw}px;--ch:${ch}px;--pw:${pw}px">${pileInner}${burnFx}${cntTxt ? `<span class="cnt">${cntTxt}</span>` : ''}</div>
       <div class="burnt ${S.burned ? '' : 'none'}">${ICON.burn}Burned<br>${S.burned}</div>
     </div>
-    <div class="ticker" aria-live="polite">${esc(ui.ticker)}</div>
-    ${needTxt ? `<span class="need ${nd.any ? 'any' : ''}">${needTxt}</span>` : ''}${reveal}${jump}`;
+    ${burnBox || `<div class="ticker" aria-live="polite">${esc(ui.ticker)}</div>
+    ${needTxt ? `<span class="need ${nd.any ? 'any' : ''}">${needTxt}</span>` : ''}`}${reveal}${jump}`;
 }
 function coachText() {
   const me = S.players[ME];
