@@ -13,6 +13,12 @@ Live at: https://mumblesace.github.io/shithead/
 
 Each rule can be switched off on the home screen.
 
+## Leaderboard
+
+Every finished game is saved on each player's phone. When phones sit at the same table, they swap the friends' games the others are missing, so the group's leaderboard stays the same for everyone, and a new or wiped phone gets its history back. Games against the computer go on a separate Computer tab and never count towards the friends' board.
+
+The board ranks players by how often they end up the Shithead (lowest is best, after 5 games), with head-to-head records and recent games. Your record against the people at a table shows before you deal.
+
 ## How online play works
 
 The phone that starts a table runs the game. Friends join with the invite link or the 5-letter code, and their phones connect directly to the host's phone (using PeerJS). Each phone is only sent what that player is allowed to see. There's no server to run or pay for.

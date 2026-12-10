@@ -94,7 +94,39 @@ details.rules[open] summary::after{content:'Done'}
 .primary:active{transform:translateY(2px);box-shadow:0 2px 0 #a4700e}
 .ghost{background:rgba(0,0,0,.28);color:var(--cream);border:2px solid rgba(246,234,210,.5)}
 .panel .ghost{background:transparent;color:var(--ink);border-color:#bfa983}
-.tally{text-align:center;font-weight:600;font-size:14px;color:var(--cream)}
+.row2l{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 12px}
+.tabs button{height:42px;border-radius:12px;background:#eadbbd;font-weight:800;color:var(--ink)}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--cream)}
+.lb{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.lb th{font-size:12px;text-align:right;color:#6a5844;font-weight:800;padding:4px 4px 6px;white-space:nowrap}
+.lb th.pl{text-align:left}
+.lb td{padding:6px 4px;border-top:1px solid #e3d3b4;text-align:right;white-space:nowrap}
+.lb td.pl{text-align:left;white-space:normal}
+.lb .pc{display:flex;align-items:center;gap:7px;font-weight:700;line-height:1.15}
+.lb .av,.h2h .av,.recent .av{width:28px;height:28px}
+.lb .rk{font:400 16px 'Alfa Slab One',Georgia,serif;text-align:center;width:26px}
+.lb tr.me td{background:#f3e3bf}
+.lb tr.unr td{color:#7a6650}
+.lb tr.split td{border-top:2px solid #cdb68e;font-size:12px;font-weight:800;color:#6a5844;text-align:left;padding-top:10px}
+.h2h,.recent{list-style:none;padding:0;margin:0}
+.h2h li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 9px;align-items:center;padding:8px 0;border-top:1px solid #e3d3b4}
+.h2h .nm{font-weight:800;line-height:1.15}
+.h2h .nm small{display:block;font-weight:600;color:#6a5844;font-size:12.5px}
+.h2h .sc{font:400 18px 'Alfa Slab One',Georgia,serif;white-space:nowrap}
+.h2h .sc.up{color:#1f7a6f}.h2h .sc.down{color:var(--red)}
+.h2h .bar{grid-column:2/4;height:7px;border-radius:4px;background:#e6b3b3;overflow:hidden}
+.h2h .bar i{display:block;height:100%;background:var(--teal)}
+.recent li{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #e3d3b4;font-size:14px}
+.recent .when{width:84px;flex:none;font-weight:700;color:#6a5844;font-size:13px}
+.recent .faces{display:flex;gap:2px;flex:none}
+.recent .faces .av{width:24px;height:24px}
+.recent .faces .av.sh{box-shadow:0 0 0 2px #6b4423}
+.recent .who{margin-left:auto;font-weight:700;text-align:right}
+.rivals{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}
+.rivals li{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14.5px}
+.rivals .av{width:26px;height:26px}
+.rivals b{font:400 17px 'Alfa Slab One',Georgia,serif}
 .ph{font-size:24px;line-height:1.05;margin:0}
 .sub{margin:-6px 0 0;font-size:14.5px;line-height:1.4;color:#5b4a3a}
 .faces{display:flex;gap:10px}
@@ -139,8 +171,7 @@ details.rules[open] summary::after{content:'Done'}
     <button class="big ghost" id="resume" hidden>Resume your game</button>
   </div>
   <div class="panel" id="installPanel" hidden></div>
-  <button class="big ghost" id="howto">How to play</button>
-  <p class="tally" id="tally"></p>
+  <div class="row2l"><button class="big ghost" id="boardBtn">Leaderboard</button><button class="big ghost" id="howto">How to play</button></div>
 </div>
 </div>
 
@@ -314,7 +345,7 @@ details.rules[open] summary::after{content:'Done'}
 .stamp{display:inline-block;font:400 22px 'Alfa Slab One',serif;color:#fff;background:#6b4423;padding:2px 12px;border-radius:10px;transform:rotate(-3deg);margin-bottom:8px}
 .menu .big{height:52px;font-size:16px}
 .sheet .ghost{background:transparent;color:var(--ink);border-color:#bfa983}
-.menu .danger{background:#7a0f1d;color:#fff}
+.sheet .danger{background:#7a0f1d;color:#fff}
 .note{font-size:13px;color:#6a5844;margin-top:10px}
 </style>
 <div id="modal"></div>
@@ -610,7 +641,7 @@ const Engine = (() => {
       ...st, seed: 0, draw: hide(st.draw), known, knownPub: true,
       jump: st.jump && st.jump.pi === seat ? st.jump : null,
       players: st.players.map(p => ({
-        i: p.i, name: p.name, bot: p.bot, face: p.face, place: p.place, ready: p.ready, away: !!p.away,
+        i: p.i, pid: p.pid || null, name: p.name, bot: p.bot, face: p.face, place: p.place, ready: p.ready, away: !!p.away,
         hand: p.i === seat ? p.hand : hide(p.hand), up: p.up, down: hide(p.down),
       })),
     };
@@ -692,7 +723,6 @@ const settings = Object.assign({ name: '', opps: 2, pace: 'relaxed', sound: true
 if (!HUMAN_FACES.includes(settings.face)) settings.face = 4;
 settings.rules = Object.assign({}, E.DEFAULT_RULES, settings.rules || {});
 delete settings.rules.jumpIn;
-const tally = store.get('tally', {});
 let ME = 0;
 let S = null, timer = 0, ac = null;
 const REVEAL_MS = 2900, BURN_HOLD = 1300, BURN_MS = 2800;
@@ -801,8 +831,6 @@ function renderLobby() {
   const rs = $('#resume');
   rs.hidden = !(saved && saved.S && saved.S.phase !== 'over' && (saved.mode !== 'host' || online()));
   rs.textContent = saved && saved.mode === 'host' ? `Re-open your table ${saved.code}` : 'Resume your game';
-  const t = Object.entries(tally).sort((a, b) => b[1] - a[1]);
-  $('#tally').textContent = t.length ? 'Shithead count: ' + t.map(([n, c]) => `${n} ${c}`).join(' · ') : '';
 }
 function saveSettings() { store.set('settings', settings); }
 function showLobby() {
@@ -823,6 +851,7 @@ $('#lobby').addEventListener('click', e => {
   else if (b.id === 'deal') startGame();
   else if (b.id === 'resume') resumeSaved();
   else if (b.id === 'howto') showRules();
+  else if (b.id === 'boardBtn') showBoard();
 });
 $('#lobby').addEventListener('change', e => {
   const k = e.target.dataset.rule;
@@ -842,6 +871,9 @@ const localTest = /[?&]local\b/.test(location.search);
 const ss = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} } };
 net.cid = (localTest ? ss.get('sh.cid') : store.get('cid', '')) || 'p' + Math.random().toString(36).slice(2, 10);
 if (localTest) ss.set('sh.cid', net.cid); else store.set('cid', net.cid);
+// A public id for the leaderboard (the cid above is private: it reclaims your seat).
+net.pid = (localTest ? ss.get('sh.pid') : store.get('pid', '')) || 'u' + Math.random().toString(36).slice(2, 11);
+if (localTest) ss.set('sh.pid', net.pid); else store.set('pid', net.pid);
 let room = null, installEvt = null, wake = null;
 const myName = () => settings.name || 'Player';
 
@@ -918,13 +950,156 @@ function leaveNet() {
   room = null; ME = 0;
 }
 
+// ---------- league: finished games, kept on each phone and shared at the table ----------
+const LEDGER_MAX = 1500, RANK_MIN = 5;
+const pstore = localTest ? {
+  get(k, d) { try { const v = sessionStorage.getItem('shithead.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { sessionStorage.setItem('shithead.' + k, JSON.stringify(v)); } catch (e) {} },
+} : store;
+let ledger = pstore.get('ledger', null);
+if (!ledger || ledger.v !== 1 || typeof ledger.games !== 'object') ledger = { v: 1, games: {} };
+const newGid = () => 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const pidOf = p => p.pid || (p.bot ? 'bot:' + p.name : net.pid);
+function cleanRec(r) {
+  if (!r || typeof r !== 'object') return null;
+  const id = String(r.id || '').slice(0, 32);
+  if (!id || !Array.isArray(r.players) || !Array.isArray(r.order)) return null;
+  const players = r.players.slice(0, 5).map(p => ({ pid: String((p && p.pid) || '').slice(0, 32), name: String((p && p.name) || 'Player').slice(0, 14), face: Math.max(0, Math.min(6, Math.floor(+(p && p.face)) || 0)), bot: !!(p && p.bot) }));
+  const pids = players.map(p => p.pid);
+  if (players.length < 2 || pids.some(x => !x) || new Set(pids).size !== pids.length) return null;
+  const order = r.order.map(String).filter(x => pids.includes(x));
+  if (order.length !== players.length || new Set(order).size !== order.length) return null;
+  return { id, at: Math.min(+r.at || 0, Date.now() + 864e5), mode: r.mode === 'computer' ? 'computer' : 'friends', players, order };
+}
+function addGames(list) {
+  let n = 0;
+  for (const r of (Array.isArray(list) ? list : []).slice(0, 60)) {
+    const c = cleanRec(r);
+    if (c && !ledger.games[c.id]) { ledger.games[c.id] = c; n++; }
+  }
+  if (n) {
+    const ids = Object.keys(ledger.games);
+    if (ids.length > LEDGER_MAX) ids.sort((a, b) => ledger.games[a].at - ledger.games[b].at).slice(0, ids.length - LEDGER_MAX).forEach(id => delete ledger.games[id]);
+    pstore.set('ledger', ledger);
+  }
+  return n;
+}
+const gamesOf = mode => Object.values(ledger.games).filter(g => g.mode === mode).sort((a, b) => b.at - a.at);
+function recordGame() {
+  if (!S || S.phase !== 'over' || net.mode === 'guest') return;
+  if (!S.gid) S.gid = newGid();
+  if (ledger.games[S.gid]) return;
+  const rec = {
+    id: S.gid, at: Date.now(), mode: net.mode === 'solo' ? 'computer' : 'friends',
+    players: S.players.map(p => ({ pid: pidOf(p), name: p.name, face: p.face, bot: p.bot })),
+    order: [...S.players].sort((a, b) => a.place - b.place).map(pidOf),
+  };
+  addGames([rec]);
+  if (net.mode === 'host') for (const c of Object.values(net.conns)) { c.send({ t: 'result', rec }); if (c.known) c.known.add(rec.id); }
+}
+// Which friends' games a phone should get: ones it was in, or ones between two people at this table.
+function qualifies(g, recv, table) {
+  return g.mode === 'friends' && (g.players.some(p => p.pid === recv) || g.players.filter(p => !p.bot && table.includes(p.pid)).length >= 2);
+}
+const tablePids = () => (room ? room.players : S ? S.players : []).filter(p => !p.bot && p.pid).map(p => p.pid);
+function sendGames(c, games) { for (let i = 0; i < games.length; i += 20) c.send({ t: 'games', games: games.slice(i, i + 20) }); }
+function syncTo(c) {
+  if (!c.known || !c.pid) return;
+  const table = tablePids();
+  const out = gamesOf('friends').filter(g => !c.known.has(g.id) && qualifies(g, c.pid, table));
+  out.forEach(g => c.known.add(g.id));
+  sendGames(c, out);
+}
+function syncAll() { for (const c of Object.values(net.conns)) syncTo(c); }
+const haveIds = () => gamesOf('friends').slice(0, 800).map(g => g.id);
+
+function boardRows(mode) {
+  const rows = {};
+  for (const g of gamesOf(mode)) {
+    const n = g.order.length;
+    g.order.forEach((pid, k) => {
+      const p = g.players.find(x => x.pid === pid);
+      if (mode === 'friends' && p.bot) return;
+      const r = rows[pid] || (rows[pid] = { pid, name: p.name, face: p.face, at: -1, played: 0, sh: 0, first: 0 });
+      if (g.at > r.at) { r.name = p.name; r.face = p.face; r.at = g.at; }
+      r.played++;
+      if (k === n - 1) r.sh++;
+      if (k === 0) r.first++;
+    });
+  }
+  return Object.values(rows).map(r => ({ ...r, rate: r.sh / r.played, ranked: r.played >= RANK_MIN }))
+    .sort((a, b) => (b.ranked - a.ranked) || (a.rate - b.rate) || (b.first / b.played - a.first / a.played) || (b.played - a.played));
+}
+function headToHead(mode, me) {
+  const res = {};
+  for (const g of gamesOf(mode)) {
+    const mi = g.order.indexOf(me);
+    if (mi < 0) continue;
+    g.order.forEach((pid, k) => {
+      if (pid === me) return;
+      const p = g.players.find(x => x.pid === pid);
+      if (mode === 'friends' && p.bot) return;
+      const r = res[pid] || (res[pid] = { pid, name: p.name, face: p.face, at: -1, me: 0, them: 0, games: 0 });
+      if (g.at > r.at) { r.name = p.name; r.face = p.face; r.at = g.at; }
+      r.games++;
+      if (mi < k) r.me++; else r.them++;
+    });
+  }
+  return Object.values(res).sort((a, b) => b.games - a.games || b.at - a.at);
+}
+function whenLabel(t) {
+  const d = new Date(t), now = new Date();
+  const hm = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  if (d.toDateString() === now.toDateString()) return 'Today ' + hm;
+  return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+function rivalsHTML(pids, mode) {
+  const hh = headToHead(mode, net.pid).filter(r => pids.includes(r.pid) && r.games);
+  if (!hh.length) return '';
+  return `<ul class="rivals">${hh.map(r => `<li><span class="av" style="background:${FACES[r.face].mat}">${faceSVG(r.face)}</span>You <b>${r.me}–${r.them}</b> ${esc(r.name)}</li>`).join('')}</ul>`;
+}
+function showBoard(tab) {
+  const have = { friends: gamesOf('friends').length, computer: gamesOf('computer').length };
+  tab = tab || ui.boardTab || (have.friends ? 'friends' : 'computer');
+  ui.boardTab = tab;
+  const me = net.pid, rows = boardRows(tab), hh = headToHead(tab, me), recent = gamesOf(tab).slice(0, 8);
+  let body = '';
+  if (!rows.length) {
+    body = `<p>${tab === 'friends' ? 'No games with friends yet. Start a table, deal, and the results land here on everyone’s phone.' : 'No games against the computer yet. Deal yourself in from the home screen.'}</p>`;
+  } else {
+    let split = false;
+    const tr = rows.map((r, i) => {
+      let pre = '';
+      if (!r.ranked && !split) { split = true; pre = `<tr class="split"><td colspan="5">Fewer than ${RANK_MIN} games, not ranked yet</td></tr>`; }
+      const nm = r.pid === me ? 'You' : esc(r.name);
+      return pre + `<tr class="${r.pid === me ? 'me' : ''} ${r.ranked ? '' : 'unr'}"><td class="rk">${r.ranked ? i + 1 : ''}</td><td class="pl"><span class="pc"><span class="av" style="background:${FACES[r.face].mat}">${faceSVG(r.face)}</span>${nm}</span></td><td>${r.played}</td><td>${r.sh} · ${Math.round(r.rate * 100)}%</td><td>${r.first}</td></tr>`;
+    }).join('');
+    body = `<table class="lb"><thead><tr><th></th><th class="pl">Player</th><th>Games</th><th>Shithead</th><th>1st out</th></tr></thead><tbody>${tr}</tbody></table>
+      <p class="note">Ranked by how often they end up the Shithead. Lowest is best.</p>`;
+    if (hh.length) body += `<h3>Head to head</h3><ul class="h2h">${hh.map(r => {
+      const share = r.games ? Math.round(100 * r.me / r.games) : 0, cls = r.me > r.them ? 'up' : r.me < r.them ? 'down' : '';
+      return `<li><span class="av" style="background:${FACES[r.face].mat}">${faceSVG(r.face)}</span><span class="nm">You vs ${esc(r.name)}<small>${r.games} game${r.games === 1 ? '' : 's'} together</small></span><span class="sc ${cls}">${r.me}–${r.them}</span><span class="bar" aria-hidden="true"><i style="width:${share}%"></i></span></li>`;
+    }).join('')}</ul>`;
+    body += `<h3>Recent games</h3><ul class="recent">${recent.map(g => {
+      const shPid = g.order[g.order.length - 1], sh = g.players.find(p => p.pid === shPid);
+      const faces = g.order.map(pid => { const p = g.players.find(x => x.pid === pid); return `<span class="av ${pid === shPid ? 'sh' : ''}" style="background:${FACES[p.face].mat}" title="${esc(p.name)}">${faceSVG(p.face)}</span>`; }).join('');
+      return `<li><span class="when">${whenLabel(g.at)}</span><span class="faces">${faces}</span><span class="who">${shPid === me ? 'You were' : esc(sh.name) + ' was'} the Shithead</span></li>`;
+    }).join('')}</ul>`;
+  }
+  openModal(`<h2>Leaderboard</h2>
+    <div class="tabs"><button data-m="tab" data-tab="friends" aria-pressed="${tab === 'friends'}">Friends (${have.friends})</button><button data-m="tab" data-tab="computer" aria-pressed="${tab === 'computer'}">Computer (${have.computer})</button></div>
+    ${body}
+    <p class="note">${tab === 'friends' ? 'Kept on this phone. Phones at the same table swap results, so your group’s board stays the same for everyone.' : 'Kept on this phone. Computer games never count towards the friends’ board.'}</p>
+    <div class="btns"><button class="big primary" data-m="close">Done</button>${rows.length ? `<button class="big ${ui.resetArm ? 'danger' : 'ghost'}" data-m="reset">${ui.resetArm ? 'Tap again to clear this tab on this phone' : 'Clear this tab'}</button>` : ''}</div>`);
+}
+
 // --- host ---
 function hostTable() {
   if (!online()) return;
   leaveNet();
   Object.assign(net, { mode: 'host', code: makeCode() });
   ME = 0; S = null;
-  room = { players: [{ cid: net.cid, name: myName(), face: settings.face, bot: false, connected: true }], started: false };
+  room = { players: [{ cid: net.cid, pid: net.pid, name: myName(), face: settings.face, bot: false, connected: true }], started: false };
   keepAwake(); openHost(false); showRoom();
 }
 function openHost(again) {
@@ -949,23 +1124,32 @@ function hostData(c, d) {
     const face = HUMAN_FACES.includes(+d.face) ? +d.face : 4;
     if (!cid) return;
     c.cid = cid;
+    c.pid = String(d.pid || '').slice(0, 32) || 'x' + cid;
+    c.known = new Set(Array.isArray(d.have) ? d.have.map(String).slice(0, 800) : []);
+    const askFor = () => { const want = [...c.known].filter(id => !ledger.games[id]); if (want.length) c.send({ t: 'want', ids: want.slice(0, 800) }); };
     if (room.started && S) {
       const p = S.players.find(x => x.cid === cid);
       if (!p) { c.send({ t: 'full', msg: 'That table is in the middle of a game. Ask the host to let you in for the next deal.' }); return; }
       net.conns[cid] = c; p.away = false;
       const rp = room.players.find(x => x.cid === cid); if (rp) rp.connected = true;
-      sendState(null); render(); schedule(); return;
+      syncAll(); sendState(null); askFor(); render(); schedule(); return;
     }
     let rp = room.players.find(x => x.cid === cid);
     if (!rp) {
       if (room.players.length >= 5) { c.send({ t: 'full', msg: 'That table is full. Five players is the most.' }); return; }
       rp = { cid }; room.players.push(rp);
     }
-    Object.assign(rp, { name, face, bot: false, connected: true });
+    Object.assign(rp, { name, face, bot: false, connected: true, pid: c.pid });
     net.conns[cid] = c;
-    sendRoom(); refreshNet(); sfx('turn'); return;
+    sendRoom(); syncAll(); askFor(); refreshNet(); sfx('turn'); return;
   }
   if (d.t === 'leave') { hostClosed(c); return; }
+  if (d.t === 'games' && c.cid && net.conns[c.cid] === c) {
+    const list = Array.isArray(d.games) ? d.games : [];
+    list.forEach(g => g && c.known && c.known.add(String(g.id)));
+    if (addGames(list)) { syncAll(); refreshNet(); }
+    return;
+  }
   if (d.t === 'act' && S && c.cid && net.conns[c.cid] === c) {
     const p = S.players.find(x => x.cid === c.cid && !x.bot);
     if (!p || !d.a || typeof d.a !== 'object') return;
@@ -989,7 +1173,7 @@ function hostClosed(c) {
 }
 function sendRoom() {
   if (net.mode !== 'host') return;
-  const v = { host: room.players[0].name, started: !!room.started, rules: settings.rules, players: room.players.map(p => ({ name: p.name, face: p.face, bot: p.bot, connected: p.connected !== false })) };
+  const v = { host: room.players[0].name, started: !!room.started, rules: settings.rules, players: room.players.map(p => ({ name: p.name, face: p.face, bot: p.bot, connected: p.connected !== false, pid: p.bot ? 'bot:' + p.name : p.pid })) };
   for (const [cid, c] of Object.entries(net.conns)) c.send({ t: 'room', room: v, you: room.players.findIndex(p => p.cid === cid) });
 }
 function sendState(ev) {
@@ -1007,7 +1191,8 @@ function dealOnline() {
   room.players = room.players.filter(p => p.bot || p.connected !== false);
   if (room.players.length < 2) { net.note = 'You need at least one other player.'; refreshNet(); return; }
   S = E.newGame({ players: room.players.map(p => ({ name: p.name, bot: p.bot, face: p.face })), rules: settings.rules });
-  S.players.forEach((p, i) => { p.cid = room.players[i].cid || null; });
+  S.players.forEach((p, i) => { p.cid = room.players[i].cid || null; p.pid = p.bot ? 'bot:' + p.name : room.players[i].pid || null; });
+  S.gid = newGid();
   room.started = true; ME = 0;
   resetUi(); ui.ticker = 'Swap time. Put your best cards face up.';
   enterGame(); sendState(null);
@@ -1041,7 +1226,7 @@ function connectGuest() {
       net.host = c;
       c.on.open = () => {
         net.connected = true; net.everIn = true; net.tries = 0; net.note = ''; clearTimeout(net.joinTimer);
-        c.send({ t: 'hello', cid: net.cid, name: myName(), face: settings.face }); refreshNet();
+        c.send({ t: 'hello', cid: net.cid, pid: net.pid, name: myName(), face: settings.face, have: haveIds() }); refreshNet();
       };
       c.on.data = guestData;
       c.on.close = () => { if (net.host === c && net.mode === 'guest') guestRetry('Lost the host. Reconnecting…'); };
@@ -1080,6 +1265,13 @@ function guestData(d) {
     if (S.phase === 'over' && !ui.resultShown) { ui.resultShown = true; setTimeout(showResults, 1400); }
     return;
   }
+  if (d.t === 'result') { addGames([d.rec]); return; }
+  if (d.t === 'games') { if (addGames(d.games)) refreshNet(); return; }
+  if (d.t === 'want' && Array.isArray(d.ids) && net.host) {
+    const table = tablePids(), hostPid = room && room.players[0] ? room.players[0].pid : S && S.players[0] && S.players[0].pid;
+    sendGames(net.host, d.ids.slice(0, 800).map(id => ledger.games[String(id)]).filter(g => g && qualifies(g, hostPid, table)));
+    return;
+  }
   if (d.t === 'err') { say(d.msg); return; }
   if (d.t === 'full' || d.t === 'closed') {
     const msg = d.t === 'full' ? d.msg : 'The host closed the table.';
@@ -1106,6 +1298,8 @@ function renderRoom() {
   if (players.length) {
     h += `<ul class="order">${players.map((p, i) => `<li><span class="av" style="background:${FACES[p.face].mat}">${faceSVG(p.face)}</span>${esc(p.name)}${i === ME ? ' (you)' : ''}<span class="res">${i === 0 ? 'Host' : p.bot ? 'Computer' : p.connected === false ? 'Away' : 'Joined'}</span>${host && p.bot ? `<button class="rm" data-r="rm" data-i="${i}" aria-label="Remove ${esc(p.name)}">✕</button>` : ''}</li>`).join('')}</ul>`;
   }
+  const rv = rivalsHTML(players.filter((p, i) => i !== ME && !p.bot).map(p => p.pid), 'friends');
+  if (rv) h += `<div><span class="lbl">Your record against this lot</span>${rv}</div>`;
   if (host && players.length < 5) h += `<button class="big ghost" data-r="addbot">Add a computer player</button>`;
   if (host) h += `<details class="rules"><summary>House rules</summary><div class="rsum">${esc(rulesSummary(settings.rules))}</div>${togglesHTML()}</details>`;
   else if (room) h += `<p class="tip"><b>House rules:</b> ${esc(rulesSummary(room.rules))}</p>`;
@@ -1160,11 +1354,14 @@ function renderInstall() {
 // ---------- game flow ----------
 function startGame() {
   leaveNet();
+  ui.resetArm = false;
   const opps = ROSTER.slice(0, settings.opps);
   S = E.newGame({
     players: [{ name: settings.name || 'You', bot: false, face: settings.face }, ...opps.map((r, i) => ({ name: r.name, bot: true, face: i }))],
     rules: settings.rules,
   });
+  S.gid = newGid();
+  S.players.forEach(p => { p.pid = p.bot ? 'bot:' + p.name : net.pid; });
   resetUi();
   ui.ticker = 'Swap time. The others have picked their table cards.';
   enterGame();
@@ -1174,6 +1371,7 @@ function resetUi() {
 }
 function enterGame() {
   if (S) S.jump = null;
+  if (S && !S.gid && net.mode !== 'guest') S.gid = newGid();
   $('#lobby').hidden = true; $('#room').hidden = true; $('#game').hidden = false; closeModal();
   save(); render(); schedule();
   if (S.phase === 'over') showResults();
@@ -1351,9 +1549,7 @@ function onEvent(ev) {
   } else if (ev.type === 'pickup') { bubble(ev.pi, `Picks up ${ev.n}`); sfx('pickup'); }
 
   if (ev.over) {
-    const loser = S.players[S.loser];
-    const key = loser.i === ME ? (settings.name || 'You') : loser.name;
-    tally[key] = (tally[key] || 0) + 1; store.set('tally', tally);
+    recordGame();
     setTimeout(() => sfx(S.loser === ME ? 'lose' : 'win'), 700);
   }
 }
@@ -1658,12 +1854,19 @@ $('#modal').addEventListener('click', e => {
   else if (m === 'sound') { settings.sound = !settings.sound; saveSettings(); showMenu(); }
   else if (m === 'pace') { settings.pace = settings.pace === 'brisk' ? 'relaxed' : 'brisk'; saveSettings(); showMenu(); }
   else if (m === 'rules') showRules();
+  else if (m === 'board') { ui.resetArm = false; showBoard(); }
+  else if (m === 'tab') { ui.resetArm = false; showBoard(b.dataset.tab); }
+  else if (m === 'reset') {
+    if (!ui.resetArm) { ui.resetArm = true; showBoard(ui.boardTab); }
+    else { ui.resetArm = false; for (const g of gamesOf(ui.boardTab)) delete ledger.games[g.id]; pstore.set('ledger', ledger); showBoard(ui.boardTab); }
+  }
   else if (m === 'quit') { if (!ui.quitArm) { ui.quitArm = true; showMenu(); } else { ui.quitArm = false; leaveNet(); store.del('save'); S = null; showLobby(); } }
 });
 function showMenu() {
   openModal(`<div class="menu"><h2>Menu</h2><div class="btns">
     <button class="big primary" data-m="close">Back to the game</button>
     <button class="big ghost" data-m="rules">How to play</button>
+    <button class="big ghost" data-m="board">Leaderboard</button>
     <button class="big ghost" data-m="sound">Sound: ${settings.sound ? 'on' : 'off'}</button>
     ${net.mode === 'guest' ? '' : `<button class="big ghost" data-m="pace">Pace: ${settings.pace === 'brisk' ? 'brisk' : 'relaxed'}</button>`}
     ${net.mode === 'solo' ? '<button class="big ghost" data-m="lobby">Lobby (keeps this game)</button>' : ''}
@@ -1694,13 +1897,14 @@ function showResults() {
     const bad = p.i === S.loser;
     return `<li><span class="pl">${bad ? '' : p.place}</span><span class="av" style="background:${mat(p)}">${faceSVG(p.face)}</span>${p.i === ME ? 'You' : esc(p.name)}<span class="res ${bad ? 'bad' : ''}">${bad ? 'Shithead' : p.place === 1 ? 'First out' : 'Safe'}</span></li>`;
   }).join('');
-  const t = Object.entries(tally).sort((a, b) => b[1] - a[1]).map(([n, c]) => `${esc(n)} ${c}`).join(' · ');
+  const mode = net.mode === 'solo' ? 'computer' : 'friends';
+  const rv = rivalsHTML(S.players.filter(p => p.i !== ME && (mode === 'computer' || !p.bot)).map(pidOf), mode);
   openModal(`<span class="stamp">Shithead</span><h2>${loser.i === ME ? "It's you. You're the Shithead." : esc(loser.name) + ' is the Shithead'}</h2>
     <ul class="order">${list}</ul>
-    ${t ? `<p class="note">Shithead count so far: ${t}</p>` : ''}
+    ${rv ? `<h3>Head to head</h3>${rv}` : ''}
     <div class="btns">${net.mode === 'guest' ? `<p class="note">Waiting for ${esc(room ? room.host : 'the host')} to deal again.</p><button class="big ghost" data-m="leave">Leave table</button>`
       : net.mode === 'host' ? '<button class="big primary" data-m="again">Deal again</button><button class="big ghost" data-m="table">Back to the table</button>'
-      : '<button class="big primary" data-m="again">Deal again</button><button class="big ghost" data-m="lobby">Change table or rules</button>'}</div>`);
+      : '<button class="big primary" data-m="again">Deal again</button><button class="big ghost" data-m="lobby">Change table or rules</button>'}<button class="big ghost" data-m="board">Leaderboard</button></div>`);
 }
 
 window.addEventListener('resize', () => render());
@@ -1723,7 +1927,7 @@ function start(data) {
 if (ONLINE && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 try { window.claude?.hot?.snapshot?.(() => ({ S })); } catch (e) {}
 if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
-window.__sh = { get ME() { return ME; }, get S() { return S; }, set S(v) { S = v; }, ui, E, net, get room() { return room; }, skipToEnd, startGame, render, schedule, after };
+window.__sh = { get ledger() { return ledger; }, showBoard, act, dealOnline, backToTable, get ME() { return ME; }, get S() { return S; }, set S(v) { S = v; }, ui, E, net, get room() { return room; }, skipToEnd, startGame, render, schedule, after };
 }
 </script>
 </body>
