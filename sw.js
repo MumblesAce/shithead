@@ -1,7 +1,7 @@
 // Keeps the app working offline (solo games) and fast to open.
 // Serves the saved copy straight away and fetches a fresh one in the background,
 // so a new upload shows up the next time the app is opened.
-const CACHE = 'shithead-20261210155940';
+const CACHE = 'shithead-20261210161557';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

@@ -10,7 +10,6 @@ Live at: https://mumblesace.github.io/shithead/
 - **5** goes on anything. The next player misses a go, and the one after must play 5 or higher.
 - **10** goes on anything. Burns the pile, and you go again.
 - **Four of a kind** burns the pile (in one go or stacked across turns), and you go again.
-- **Jump in**: hold the cards that finish a four of a kind? Play them out of turn.
 
 Each rule can be switched off on the home screen.
 

@@ -168,7 +168,10 @@ details.rules[open] summary::after{content:'Done'}
 .mini .mu{position:absolute;inset:-4px 0 4px;background:var(--card);border:1px solid rgba(0,0,0,.3);border-radius:4px;font:800 11px/1 Figtree,sans-serif;text-align:center;padding-top:3px;color:var(--ink)}
 .mini .mu small{display:block;font-size:10px;margin-top:1px}
 .mini .mu.red{color:var(--red)}
-.seat.turn{transform:translateY(-3px);box-shadow:0 0 0 3px var(--cream),0 6px 0 rgba(0,0,0,.4)}
+.seat.turn{transform:translateY(-3px);box-shadow:0 0 0 3px var(--cream),0 6px 0 rgba(0,0,0,.4);animation:glow 1.5s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 0 5px var(--cream),0 0 24px 6px rgba(246,234,210,.5),0 6px 0 rgba(0,0,0,.4)}}
+.opps.dimmed .seat:not(.turn){filter:saturate(.7) brightness(.78)}
+.seat.turn .tag{background:var(--cream);color:var(--ink);font-size:12px}
 .seat .tag{position:absolute;top:-8px;right:6px;background:var(--ink);color:var(--cream);font-size:11px;font-weight:800;padding:2px 7px;border-radius:10px;white-space:nowrap}
 .seat .known{position:absolute;left:50%;bottom:-10px;translate:-50% 0;display:flex;align-items:center;gap:3px;background:var(--ink);color:var(--cream);font-size:11.5px;font-weight:800;line-height:1;padding:3px 7px 3px 5px;border-radius:9px;white-space:nowrap;z-index:3;box-shadow:0 2px 0 rgba(0,0,0,.35)}
 .seat .known svg{width:13px;height:13px}
@@ -221,11 +224,16 @@ details.rules[open] summary::after{content:'Done'}
 .burnbox span{font-weight:700;font-size:13.5px;line-height:1.25}
 .need{background:var(--ink);color:var(--cream);font-weight:800;font-size:13px;line-height:1.25;padding:4px 11px;border-radius:12px;text-align:center}
 .need.any{background:var(--teal);color:#fff}
+.lastplay{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px 7px;margin-top:9px;max-width:100%;font-size:14.5px;line-height:1.2;color:var(--cream);text-align:center}
+.lastplay .av{width:28px;height:28px;box-shadow:0 0 0 2px var(--cream)}
+.lastplay b{font-weight:800}
+.chip{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:24px;padding:0 5px;margin-left:3px;background:var(--card);color:var(--ink);border-radius:5px;font:800 14px/1 Figtree,sans-serif;font-style:normal;box-shadow:0 2px 0 rgba(0,0,0,.35);vertical-align:middle}
+.chip.red{color:var(--red)}
+.pill{font-size:12.5px;font-weight:800;padding:3px 9px;border-radius:10px;white-space:nowrap}
+.pill.skip{background:var(--blue);color:#fff}.pill.again{background:var(--teal);color:#fff}.pill.out{background:var(--cream);color:var(--ink)}
+.lp-note{flex-basis:100%;font-size:13px;font-weight:600;opacity:.9}
+.flycard{position:fixed;z-index:50;pointer-events:none;margin:0!important}
 .ticker{font-size:13.5px;font-weight:700;text-align:center;max-width:36ch;line-height:1.3;color:var(--cream);margin-top:8px;min-height:1.3em}
-.jump{position:absolute;inset:auto 12px 12px;z-index:7;background:var(--flame);color:#fff;border-radius:18px;padding:12px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 0 rgba(0,0,0,.4);overflow:hidden;animation:pop .25s ease-out}
-.jump p{margin:0;font-weight:800;font-size:15px;line-height:1.25;flex:1}
-.jump button{background:var(--cream);color:var(--ink);font-weight:800;border-radius:12px;height:46px;padding:0 16px;box-shadow:0 3px 0 rgba(0,0,0,.3);flex:none}
-.jump .bar{position:absolute;left:0;bottom:0;height:5px;background:rgba(255,255,255,.75);width:100%;transform-origin:left;animation:shrink linear forwards}
 @keyframes shrink{to{transform:scaleX(0)}}
 .reveal{position:absolute;left:50%;top:50%;translate:-50% -50%;z-index:6;display:flex;align-items:center;gap:12px;background:var(--cream);color:var(--ink);border-radius:18px;padding:10px 16px 10px 10px;border:4px solid var(--red);box-shadow:0 6px 0 rgba(0,0,0,.4);width:max-content;max-width:calc(100% - 16px);animation:rvIn .25s ease-out backwards,rvOut .35s ease-in forwards;pointer-events:none}
 .reveal.ok{border-color:var(--teal)}.reveal.burn{border-color:var(--flame)}
@@ -253,6 +261,7 @@ details.rules[open] summary::after{content:'Done'}
 .coach.mine{background:var(--mustard)}
 .coach.err{background:#ffd3c7;color:#7a0f1d}
 .coach svg{width:16px;height:16px;flex:none}
+.coach .av svg{width:100%;height:100%}
 .mine-area{flex:none;padding-top:12px}
 .slots{--sw:54px;--sh:76px;display:flex;justify-content:center;gap:12px;height:calc(var(--sh) + 10px);align-items:flex-end}
 .slot{position:relative;width:var(--sw);height:calc(var(--sh) + 10px);--cw:var(--sw);--ch:var(--sh)}
@@ -295,7 +304,7 @@ details.rules[open] summary::after{content:'Done'}
 .sp{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid #e3d3b4}
 .sp .fx{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;flex:none;font:400 13px 'Alfa Slab One',serif}
 .sp .fx svg{width:18px;height:18px}
-.sp .fx.four{background:var(--ink)}.sp .fx.jumpin{background:var(--flame)}
+.sp .fx.four{background:var(--ink)}
 .order{list-style:none;padding:0;margin:0}
 .order li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #e3d3b4;font-weight:700}
 .order .pl{width:34px;font:400 18px 'Alfa Slab One',serif;text-align:center}
@@ -327,7 +336,7 @@ const Engine = (() => {
   const SUITS = ['s', 'h', 'd', 'c'];
   const RANK_CH = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
   const rankName = r => RANK_CH[r] || String(r);
-  const DEFAULT_RULES = { twoReset: true, fiveSkip: true, tenBurn: true, fourBurn: true, jumpIn: true };
+  const DEFAULT_RULES = { twoReset: true, fiveSkip: true, tenBurn: true, fourBurn: true };
 
   // Seeded RNG kept in state so a game can be saved and restored exactly.
   function rnd(st) {
@@ -389,7 +398,7 @@ const Engine = (() => {
 
   function newGame(opts) {
     const st = {
-      rules: { ...DEFAULT_RULES, ...(opts.rules || {}) },
+      rules: { ...DEFAULT_RULES, ...(opts.rules || {}), jumpIn: false },
       seed: (opts.seed ?? Math.floor(Math.random() * 2 ** 31)) | 0,
       players: [], draw: [], pile: [], burned: 0, turn: 0, phase: 'swap',
       places: 0, loser: -1, seq: 0, last: null, jump: null, starter: -1, startRank: 0,
@@ -491,7 +500,6 @@ const Engine = (() => {
     if (R.twoReset && rank === 2 && !p.place) {
       ev.again = true;
       st.turn = pi;
-      findJump(st);
       return log(st, ev);
     }
     let steps = 1;
@@ -505,24 +513,7 @@ const Engine = (() => {
       steps += ev.skipped.length;
     }
     st.turn = nextIdx(st, pi, steps);
-    findJump(st);
     return log(st, ev);
-  }
-
-  function findJump(st) {
-    st.jump = null;
-    if (!st.rules.jumpIn || !st.rules.fourBurn || st.phase !== 'play') return;
-    const run = topRun(st);
-    if (!run.k || run.k >= 4) return;
-    const needN = 4 - run.k;
-    for (const p of st.players) {
-      if (p.place || p.i === st.turn) continue;
-      const have = p.hand.filter(c => c.r === run.rank);
-      if (have.length >= needN) {
-        st.jump = { pi: p.i, rank: run.rank, ids: have.slice(0, needN).map(c => c.id) };
-        return;
-      }
-    }
   }
 
   function play(st, pi, ids) {
@@ -570,18 +561,6 @@ const Engine = (() => {
     st.turn = nextIdx(st, pi, 1);
     return log(st, { type: 'pickup', pi, n, blocked });
   }
-
-  function jumpIn(st, pi) {
-    const j = st.jump;
-    if (!j || j.pi !== pi || st.phase !== 'play') return err('Too late to jump in');
-    const p = st.players[pi];
-    const cards = j.ids.map(id => p.hand.find(c => c.id === id));
-    if (cards.some(c => !c)) return err('Too late to jump in');
-    p.hand = p.hand.filter(c => !j.ids.includes(c.id));
-    return resolve(st, pi, cards, 'hand', true);
-  }
-
-  function declineJump(st) { st.jump = null; }
 
   // ---------- Computer players ----------
   function swapScore(st, c) {
@@ -646,7 +625,7 @@ const Engine = (() => {
   return {
     known: (st, pi) => ((st.known && st.known[pi]) || []).filter(id => st.players[pi].hand.some(c => c.id === id)),
     rankName, isMagic, canPlay, topRun, need, source, active, top,
-    view, newGame, swap, ready, play, playDown, pickUp, jumpIn, declineJump, botMove, apply, DEFAULT_RULES,
+    view, newGame, swap, ready, play, playDown, pickUp, botMove, apply, DEFAULT_RULES,
   };
 })();
 
@@ -712,10 +691,12 @@ const store = {
 const settings = Object.assign({ name: '', opps: 2, pace: 'relaxed', sound: true, face: 4 }, store.get('settings', {}));
 if (!HUMAN_FACES.includes(settings.face)) settings.face = 4;
 settings.rules = Object.assign({}, E.DEFAULT_RULES, settings.rules || {});
+delete settings.rules.jumpIn;
 const tally = store.get('tally', {});
 let ME = 0;
 let S = null, timer = 0, ac = null;
 const REVEAL_MS = 2900, BURN_HOLD = 1300, BURN_MS = 2800;
+const flying = new Set();
 const ui = { burn: null, reveal: null, sel: [], selFrom: '', swapSel: null, bubbles: {}, evAt: 0, ev: null, ticker: '', msg: '', msgAt: 0, jumpAt: 0, jumpMs: 0, turnSeq: -1, quitArm: false, resultShown: false };
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -792,14 +773,13 @@ const RULE_TEXT = [
   ['fiveSkip', '5 skips', 'Goes on anything. The next player misses a go, and the one after must play 5 or higher.'],
   ['tenBurn', '10 burns', 'Goes on anything. The pile is out of the game and you go again.'],
   ['fourBurn', 'Four of a kind burns', 'All four in one go, or stacked across turns. The pile is out and you go again.'],
-  ['jumpIn', 'Jump in', 'Hold the cards that finish a four of a kind? Play them out of turn.'],
 ];
 function rulesSummary(rl) {
   const on = RULE_TEXT.filter(([k]) => rl[k]).map(([, t]) => t);
   return on.length ? on.join(' · ') : 'Plain rules, no special cards';
 }
 function togglesHTML() {
-  return RULE_TEXT.map(([k, t, d]) => `<label class="tog"><span><b>${t}</b>${d}</span><input type="checkbox" data-rule="${k}" ${settings.rules[k] ? 'checked' : ''} ${k === 'jumpIn' && !settings.rules.fourBurn ? 'disabled' : ''}></label>`).join('');
+  return RULE_TEXT.map(([k, t, d]) => `<label class="tog"><span><b>${t}</b>${d}</span><input type="checkbox" data-rule="${k}" ${settings.rules[k] ? 'checked' : ''}></label>`).join('');
 }
 function lobbyNote(msg) { const el = $('#lobbyNote'); el.textContent = msg || ''; el.hidden = !msg; }
 function renderLobby() {
@@ -846,7 +826,7 @@ $('#lobby').addEventListener('click', e => {
 });
 $('#lobby').addEventListener('change', e => {
   const k = e.target.dataset.rule;
-  if (k) { settings.rules[k] = e.target.checked; if (k === 'fourBurn' && !e.target.checked) settings.rules.jumpIn = false; saveSettings(); renderLobby(); $('#rulesBox').open = true; }
+  if (k) { settings.rules[k] = e.target.checked; saveSettings(); renderLobby(); $('#rulesBox').open = true; }
 });
 $('#name').addEventListener('input', e => { settings.name = e.target.value.trim().slice(0, 14); saveSettings(); });
 $('#code').addEventListener('keydown', e => { if (e.key === 'Enter') joinTable(e.target.value); });
@@ -1012,18 +992,13 @@ function sendRoom() {
   const v = { host: room.players[0].name, started: !!room.started, rules: settings.rules, players: room.players.map(p => ({ name: p.name, face: p.face, bot: p.bot, connected: p.connected !== false })) };
   for (const [cid, c] of Object.entries(net.conns)) c.send({ t: 'room', room: v, you: room.players.findIndex(p => p.cid === cid) });
 }
-function jumpClock() {
-  if (S && S.jump && !ui.jumpAt) { ui.jumpMs = settings.pace === 'brisk' ? 2800 : 4200; ui.jumpAt = Date.now(); }
-}
 function sendState(ev) {
   if (net.mode !== 'host' || !S) return;
-  jumpClock();
   for (const p of S.players) {
     if (p.bot || p.i === ME || !p.cid) continue;
     const c = net.conns[p.cid];
     if (!c) continue;
     const msg = { t: 'state', S: E.view(S, p.i), you: p.i, ev: ev && ev.seq ? ev : null };
-    if (S.jump && S.jump.pi === p.i) { msg.jumpMs = ui.jumpMs; msg.jumpLeft = Math.max(0, ui.jumpMs - (Date.now() - ui.jumpAt)); }
     c.send(msg);
   }
 }
@@ -1097,10 +1072,11 @@ function guestData(d) {
     const fresh = !S || $('#game').hidden || d.S.seq < (S.seq || 0) || (S.phase === 'over' && d.S.phase !== 'over');
     S = d.S; ME = d.you;
     if (fresh) { net.lastSeq = -1; resetUi(); enterGame(); }
-    if (d.ev && d.ev.seq > net.lastSeq) onEvent(d.ev);
+    const isNew = d.ev && d.ev.seq > net.lastSeq;
+    const snap = isNew ? snapPile() : null;
+    if (isNew) onEvent(d.ev);
     net.lastSeq = S.seq;
-    if (S.jump && d.jumpMs) { ui.jumpMs = d.jumpMs; ui.jumpAt = Date.now() - (d.jumpMs - d.jumpLeft); } else ui.jumpAt = 0;
-    render(); schedule();
+    render(); if (isNew) animatePlay(d.ev, snap); schedule();
     if (S.phase === 'over' && !ui.resultShown) { ui.resultShown = true; setTimeout(showResults, 1400); }
     return;
   }
@@ -1165,7 +1141,7 @@ $('#room').addEventListener('click', e => {
 });
 $('#room').addEventListener('change', e => {
   const k = e.target.dataset.rule;
-  if (k && net.mode === 'host') { settings.rules[k] = e.target.checked; if (k === 'fourBurn' && !e.target.checked) settings.rules.jumpIn = false; saveSettings(); sendRoom(); renderRoom(); }
+  if (k && net.mode === 'host') { settings.rules[k] = e.target.checked; saveSettings(); sendRoom(); renderRoom(); }
 });
 
 // --- install as an app ---
@@ -1197,6 +1173,7 @@ function resetUi() {
   Object.assign(ui, { burn: null, reveal: null, sel: [], swapSel: null, bubbles: {}, ev: null, evAt: 0, ticker: S && S.last ? describe(S.last) || '' : '', msg: '', jumpAt: 0, turnSeq: -1, resultShown: S ? S.phase === 'over' : false, quitArm: false });
 }
 function enterGame() {
+  if (S) S.jump = null;
   $('#lobby').hidden = true; $('#room').hidden = true; $('#game').hidden = false; closeModal();
   save(); render(); schedule();
   if (S.phase === 'over') showResults();
@@ -1220,7 +1197,7 @@ function resumeSaved() {
   } else S = sv.S;
   resetUi(); enterGame();
 }
-const paceMs = () => (settings.pace === 'brisk' ? 620 : 1150);
+const paceMs = () => (settings.pace === 'brisk' ? 850 : 1500);
 
 function schedule() {
   clearTimeout(timer);
@@ -1234,18 +1211,6 @@ function schedule() {
   if (S.phase !== 'play') return;
   const meOut = !!S.players[ME].place, speed = meOut ? 0.45 : 1;
   const hold = Math.max(0, (ui.reveal ? ui.reveal.at + REVEAL_MS - 500 : 0) - Date.now(), (ui.burn ? ui.burn.at + BURN_MS - 300 : 0) - Date.now());
-  if (S.jump) {
-    const j = S.jump, jp = S.players[j.pi];
-    if (jp.bot) { timer = setTimeout(() => botAct(() => E.jumpIn(S, j.pi)), hold + paceMs() * 0.6 * speed); return; }
-    if (jp.away) { E.declineJump(S); ui.jumpAt = 0; sendState(null); schedule(); return; }
-    const fresh = !ui.jumpAt;
-    jumpClock();
-    if (fresh) sendState(null);
-    render();
-    const left = Math.max(0, ui.jumpMs - (Date.now() - ui.jumpAt));
-    timer = setTimeout(() => { if (S.jump && S.jump.pi === j.pi) { E.declineJump(S); ui.jumpAt = 0; save(); render(); sendState(null); schedule(); } }, left);
-    return;
-  }
   const p = S.players[S.turn];
   if (p.bot || p.away) timer = setTimeout(() => botAct(() => E.apply(S, S.turn, E.botMove(S, S.turn))), hold + (p.away ? 6000 : paceMs() * speed * (0.85 + Math.random() * 0.3)));
   else turnCue();
@@ -1273,7 +1238,6 @@ function applyAct(seat, a) {
   if (a.type === 'play') return E.play(S, seat, Array.isArray(a.ids) ? a.ids.map(String).slice(0, 4) : []);
   if (a.type === 'pickup') return E.pickUp(S, seat);
   if (a.type === 'down') return E.playDown(S, seat, +a.idx);
-  if (a.type === 'jump') return E.jumpIn(S, seat);
   if (a.type === 'ready') return E.ready(S, seat);
   if (a.type === 'swap') return E.swap(S, seat, String(a.hand), String(a.up));
   return null;
@@ -1282,9 +1246,60 @@ function afterAny(ev) {
   if (ev.seq) after(ev);
   else { save(); render(); sendState(null); schedule(); }
 }
+const calm = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function snapPile() {
+  return [...document.querySelectorAll('#table .pile .card')].map(el => ({ html: el.outerHTML, r: el.getBoundingClientRect() }));
+}
+function originOf(pi, from) {
+  if (pi === ME) { const el = from === 'up' || from === 'down' ? $('#slots') : $('#hand'); return el && el.getBoundingClientRect(); }
+  const seat = document.querySelector(`.seat[data-seat="${pi}"]`);
+  return seat && seat.getBoundingClientRect();
+}
+function ghost(html, r) {
+  const t = document.createElement('div');
+  t.innerHTML = html;
+  const g = t.firstElementChild;
+  g.classList.remove('fresh', 'hot', 'away', 'in');
+  g.classList.add('flycard');
+  Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', transform: 'none', animation: 'none' });
+  g.style.setProperty('--cw', r.width + 'px'); g.style.setProperty('--ch', r.height + 'px');
+  document.body.appendChild(g);
+  return g;
+}
+function animatePlay(ev, snap) {
+  if (calm() || !ev || $('#game').hidden) return;
+  if (ev.type === 'play' && ev.from !== 'down') {
+    const from = originOf(ev.pi, ev.from);
+    if (!from) return;
+    ev.cards.forEach((id, k) => {
+      const el = document.querySelector(`#table .pile .card[data-id="${id}"]`);
+      if (!el) return;
+      const to = el.getBoundingClientRect(), g = ghost(el.outerHTML, to);
+      const dx = from.left + from.width / 2 - (to.left + to.width / 2), dy = from.top + from.height / 2 - (to.top + to.height / 2);
+      el.style.visibility = 'hidden'; flying.add(id);
+      const a = g.animate([{ transform: `translate(${dx}px,${dy}px) scale(.45) rotate(-8deg)`, opacity: 0.7 }, { transform: 'none', opacity: 1 }],
+        { duration: 480, delay: k * 90, easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' });
+      a.onfinish = () => {
+        g.remove(); flying.delete(id);
+        const now = document.querySelector(`#table .pile .card[data-id="${id}"]`);
+        if (now) now.style.visibility = '';
+      };
+    });
+  } else if ((ev.type === 'pickup' || ev.type === 'flipfail') && snap && snap.length) {
+    const to = originOf(ev.pi, 'hand');
+    if (!to) return;
+    snap.forEach(({ html, r }, k) => {
+      const g = ghost(html, r);
+      const dx = to.left + to.width / 2 - (r.left + r.width / 2), dy = to.top + to.height / 2 - (r.top + r.height / 2);
+      const a = g.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx}px,${dy}px) scale(.4)`, opacity: 0.2 }],
+        { duration: 520, delay: k * 60, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' });
+      a.onfinish = () => g.remove();
+    });
+  }
+}
 function after(ev) {
-  ui.jumpAt = 0;
-  onEvent(ev); save(); render(); sendState(ev); schedule();
+  const snap = snapPile();
+  onEvent(ev); save(); render(); animatePlay(ev, snap); sendState(ev); schedule();
   if (S.phase === 'over' && !ui.resultShown) { ui.resultShown = true; setTimeout(showResults, 1400); }
 }
 function say(msg) { ui.msg = msg; ui.msgAt = Date.now(); render(); setTimeout(render, 1900); }
@@ -1301,7 +1316,7 @@ function describe(ev) {
     return `${t} ${w} still had ${ev.blocked === 1 ? 'a card' : ev.blocked + ' cards'} in hand, so couldn't use the table cards yet.`;
   }
   if (ev.type === 'flipfail') return `${w} flipped ${lab(ev.card)} blind. No good, so ${ev.pi === ME ? 'you pick' : 'picks'} up ${ev.n}.`;
-  let t = ev.from === 'down' ? `${w} flipped ${cardsLabel(ev.cards)} blind and it goes.` : `${w} ${ev.jump ? 'jumped in with' : 'played'} ${cardsLabel(ev.cards)}.`;
+  let t = ev.from === 'down' ? `${w} flipped ${cardsLabel(ev.cards)} blind and it goes.` : `${w} played ${cardsLabel(ev.cards)}.`;
   if (ev.burn) t += ev.burn === 'ten' ? ' Burned!' : ' Four of a kind, burned!';
   if (ev.again) t += ev.pi === ME ? ' Your go again.' : ' Goes again.';
   if (ev.skipped.length) t += ` ${ev.skipped.map(who).join(' and ')} ${ev.skipped.length > 1 || ev.skipped[0] === ME ? 'are' : 'is'} skipped.`;
@@ -1324,7 +1339,7 @@ function onEvent(ev) {
   }
   if (ev.type === 'play') {
     if (ev.burn) {
-      bubble(ev.pi, (ev.jump ? 'Jumped in! ' : '') + 'Burned! Again', 'burn');
+      bubble(ev.pi, 'Burned! Again', 'burn');
       if (ev.from !== 'down') sfx('card');
       setTimeout(() => sfx('burn'), BURN_HOLD);
       setTimeout(render, BURN_HOLD + 520); setTimeout(render, BURN_MS + 60);
@@ -1362,10 +1377,11 @@ function renderOpps() {
   for (let k = 1; k < n; k++) opps.push(S.players[(ME + k) % n]);
   const el = $('#opps');
   el.style.setProperty('--n', opps.length);
+  el.classList.toggle('dimmed', S.phase === 'play' && !S.players[S.turn].place);
   const now = Date.now();
   el.innerHTML = opps.map(p => {
     const turn = S.phase === 'play' && S.turn === p.i && !p.place;
-    const tag = p.place ? (p.i === S.loser ? 'Shithead' : 'Out · ' + ord(p.place)) : p.away ? 'Away' : turn ? 'Playing' : S.phase === 'swap' ? (p.ready ? 'Ready' : 'Swapping') : '';
+    const tag = p.place ? (p.i === S.loser ? 'Shithead' : 'Out · ' + ord(p.place)) : p.away ? 'Away' : turn ? 'Their go' : S.phase === 'swap' ? (p.ready ? 'Ready' : 'Swapping') : '';
     let slots = '';
     for (let k = 0; k < 3; k++) {
       const u = p.up[k];
@@ -1373,11 +1389,29 @@ function renderOpps() {
     }
     const b = ui.bubbles[p.i], age = b ? now - b.at : 1e9;
     const bub = age < 2500 ? `<span class="bubble ${b.cls}" style="animation-delay:-${age}ms">${esc(b.text)}</span>` : '';
-    return `<div class="seat ${turn ? 'turn' : ''} ${p.place ? 'out' : ''} ${p.i === S.loser ? 'loser' : ''}" style="--mat:${mat(p)}">
+    return `<div data-seat="${p.i}" class="seat ${turn ? 'turn' : ''} ${p.place ? 'out' : ''} ${p.i === S.loser ? 'loser' : ''}" style="--mat:${mat(p)}">
       ${tag ? `<span class="tag">${tag}</span>` : ''}
       <div class="who"><span class="av">${faceSVG(p.face)}</span><span><span class="nm">${esc(p.name)}</span><span class="ct">${ICON.cards}${p.hand.length}</span></span></div>
       <div class="tc">${slots}</div>${bub}${knownTag(p)}</div>`;
   }).join('');
+}
+function lastPlayHTML() {
+  const ev = S.last;
+  if (!ev || !['play', 'pickup', 'flipfail'].includes(ev.type)) return `<div class="ticker" aria-live="polite">${esc(ui.ticker)}</div>`;
+  const p = S.players[ev.pi], name = ev.pi === ME ? 'You' : esc(p.name);
+  const chip = id => `<i class="chip ${isRed(id) ? 'red' : ''}">${lab(id)}</i>`;
+  let body, note = '';
+  const pills = [];
+  if (ev.type === 'play') {
+    body = `<b>${name}</b> ${ev.from === 'down' ? 'flipped blind' : 'played'} ${ev.cards.map(chip).join('')}`;
+    if (ev.skipped.length) pills.push(['skip', 'Skips ' + ev.skipped.map(who).join(' & ')]);
+    if (ev.again && !ev.burn) pills.push(['again', ev.pi === ME ? 'Your go again' : 'Goes again']);
+    if (ev.out) pills.push(['out', ev.pi === ME ? "You're out!" : 'Out!']);
+  } else if (ev.type === 'pickup') {
+    body = `<b>${name}</b> picked up ${ev.n} card${ev.n === 1 ? '' : 's'}`;
+    if (ev.blocked && ev.pi !== ME) note = `Still had ${ev.blocked === 1 ? 'a card' : ev.blocked + ' cards'} in hand, so couldn't use the table cards yet.`;
+  } else body = `<b>${name}</b> flipped ${chip(ev.card)} blind and picked up ${ev.n}`;
+  return `<div class="lastplay" aria-live="polite"><span class="av" style="background:${mat(p)}">${faceSVG(p.face)}</span><span>${body}</span>${pills.map(([c, t]) => `<span class="pill ${c}">${esc(t)}</span>`).join('')}${note ? `<span class="lp-note">${esc(note)}</span>` : ''}</div>`;
 }
 function magicList() {
   const m = [S.rules.twoReset && '2', S.rules.fiveSkip && '5', S.rules.tenBurn && '10'].filter(Boolean);
@@ -1388,7 +1422,7 @@ function renderTable() {
   const H = tb.clientHeight || 300, Wt = tb.clientWidth || 360;
   const nd = E.need(S);
   const roomy = H > 200, showNeed = S.phase === 'play' && roomy;
-  const reserved = 18 + 18 + 26 + (roomy ? 30 : 0) + 14;
+  const reserved = 18 + 18 + 40 + (roomy ? 30 : 0) + 14;
   const cwW = (Wt - 20 - 2 * 48 - 2 * 12 - 18) / 2.35;
   const cw = Math.round(Math.max(36, Math.min((H - reserved) * 0.7, 84, cwW)));
   const ch = Math.round(cw / 0.7), off = Math.round(cw * 0.45), pw = cw + 3 * off + 18;
@@ -1396,9 +1430,8 @@ function renderTable() {
   const freshIds = last && last.type === 'play' && !last.burn ? last.cards : [];
   const show = S.pile.slice(-4), gw = cw + (show.length - 1) * off, x0 = (pw - gw) / 2;
   const pileCards = show.map((c, i) => {
-    let cls = freshIds.includes(c.id) ? 'fresh' : '';
-    if (fresh && fresh.type === 'play' && fresh.cards.includes(c.id)) cls += ' in';
-    return cardHTML(c, cls, '', `left:${x0 + i * off}px;z-index:${i + 1}`, 'div');
+    const cls = freshIds.includes(c.id) ? 'fresh' : '';
+    return cardHTML(c, cls, `data-id="${c.id}"`, `left:${x0 + i * off}px;z-index:${i + 1}${flying.has(c.id) ? ';visibility:hidden' : ''}`, 'div');
   }).join('');
   let empty = '<span class="empty slab">the pile</span>';
   if (last && last.burn) empty = `<span class="empty slab burnt-msg">Burned!</span>`;
@@ -1410,8 +1443,8 @@ function renderTable() {
     const cards = ids.map((id, i) => {
       const c = { r: { J: 11, Q: 12, K: 13, A: 14 }[id.slice(0, -1)] || +id.slice(0, -1), s: id.slice(-1), id };
       const hot = be.burn === 'ten' ? be.cards.includes(id) : c.r === be.rank;
-      const cls = (hot ? 'hot ' : '') + (bAge < 400 && be.cards.includes(id) ? 'in ' : '') + 'away';
-      return cardHTML(c, cls, '', `left:${bx0 + i * off}px;z-index:${i + 2};animation-delay:${bAge < 400 && be.cards.includes(id) ? -bAge + 'ms,' : ''}${BURN_HOLD - bAge}ms`, 'div');
+      const cls = (hot ? 'hot ' : '') + 'away';
+      return cardHTML(c, cls, `data-id="${id}"`, `left:${bx0 + i * off}px;z-index:${i + 2};animation-delay:${BURN_HOLD - bAge}ms${flying.has(id) ? ';visibility:hidden' : ''}`, 'div');
     }).join('');
     pileInner = `<span class="empty slab burnt-msg later" style="animation-delay:${BURN_HOLD + 300 - bAge}ms">Burned!</span>${cards}`;
     if (bAge > BURN_HOLD - 100 && bAge < BURN_HOLD + 900) burnFx = `<span class="flash" style="animation-delay:${BURN_HOLD - bAge}ms"></span>`;
@@ -1420,19 +1453,13 @@ function renderTable() {
     const why = be.burn === 'ten' ? 'A 10 burns the pile' : `Four ${names[be.rank] || be.rank + 's'} in a row burn the pile`;
     const wName = be.pi === ME ? 'You' : S.players[be.pi].name;
     const next = be.out ? (be.pi === ME ? "And you're out!" : `${wName} is out!`) : be.again ? (be.pi === ME ? 'Your go again.' : `${wName} goes again.`) : '';
-    const lead = be.jump ? `${wName} jumped in. ` : be.from === 'down' ? `${wName} flipped it blind. ` : '';
+    const lead = be.from === 'down' ? `${wName} flipped it blind. ` : '';
     burnBox = `<div class="burnbox" role="status">${ICON.burn}<span><b>Burned!</b>${esc(lead + why + '. ' + next)}</span></div>`;
   }
   let needTxt = '';
   if (showNeed) {
     const ml = magicList();
     needTxt = nd.any ? (nd.reset ? 'Reset: anything goes' : 'Fresh pile: anything goes') : `Play ${rn(nd.min)} or higher${ml ? ', or ' + ml : ''}`;
-  }
-  const meJump = S.jump && S.jump.pi === ME && S.phase === 'play';
-  let jump = '';
-  if (meJump) {
-    const left = Math.max(0, ui.jumpMs - (Date.now() - ui.jumpAt));
-    jump = `<div class="jump" role="alert"><p>Jump in! You hold the last ${rn(S.jump.rank)}${S.jump.ids.length > 1 ? 's' : ''}. Burn the pile?</p><button data-act="jump">Jump in</button><span class="bar" style="animation-duration:${ui.jumpMs}ms;animation-delay:-${ui.jumpMs - left}ms"></span></div>`;
   }
   let reveal = '';
   const rv = ui.reveal, age = rv ? Date.now() - rv.at : 1e9;
@@ -1455,8 +1482,8 @@ function renderTable() {
       <div class="pile" style="--cw:${cw}px;--ch:${ch}px;--pw:${pw}px">${pileInner}${burnFx}${cntTxt ? `<span class="cnt">${cntTxt}</span>` : ''}</div>
       <div class="burnt ${S.burned ? '' : 'none'}">${ICON.burn}Burned<br>${S.burned}</div>
     </div>
-    ${burnBox || `<div class="ticker" aria-live="polite">${esc(ui.ticker)}</div>
-    ${needTxt ? `<span class="need ${nd.any ? 'any' : ''}">${needTxt}</span>` : ''}`}${reveal}${jump}`;
+    ${burnBox || `${lastPlayHTML()}
+    ${needTxt ? `<span class="need ${nd.any ? 'any' : ''}">${needTxt}</span>` : ''}`}${reveal}`;
 }
 function coachText() {
   const me = S.players[ME];
@@ -1474,8 +1501,7 @@ function coachText() {
   if (S.phase === 'over') return { t: S.loser === ME ? "You're the Shithead. Deal again for revenge." : `${S.players[S.loser].name} is the Shithead. You're safe.`, cls: '' };
   if (me.place) return { t: `You're out in ${ord(me.place)} place. Now watch who ends up the Shithead.`, cls: '' };
   if (S.turn !== ME && S.players[S.turn].away) return { t: `${S.players[S.turn].name} has dropped out. The computer plays for them until they're back.`, cls: '' };
-  if (S.jump && S.jump.pi === ME) return { t: 'You can jump in out of turn and burn the pile!', cls: 'mine' };
-  if (S.turn !== ME) return { t: `${S.players[S.turn].name} is thinking…`, cls: '' };
+  if (S.turn !== ME) return { t: `${S.players[S.turn].name}'s go…`, cls: '', face: S.turn };
   const src = E.source(me), nd = E.need(S), top = E.top(S);
   if (src === 'down') return { t: 'Blind cards! Tap a face-down card to flip it' + (nd.any ? '.' : `. It needs to beat ${rn(nd.min)}.`), cls: 'mine' };
   const pool = me[src];
@@ -1503,7 +1529,8 @@ function renderCoach() {
   const c = coachText();
   const el = $('#coach');
   el.className = 'coach ' + c.cls;
-  el.innerHTML = (c.cls === 'mine' ? ICON.arrow : '') + `<span>${esc(c.t)}</span>`;
+  const fp = c.face !== undefined ? S.players[c.face] : null;
+  el.innerHTML = (fp ? `<span class="av" style="width:28px;height:28px;background:${mat(fp)}">${faceSVG(fp.face)}</span>` : c.cls === 'mine' ? ICON.arrow : '') + `<span>${esc(c.t)}</span>`;
 }
 function renderMine() {
   const me = S.players[ME], play = S.phase === 'play', myGo = play && S.turn === ME && !me.place;
@@ -1571,7 +1598,7 @@ function tapCard(id, from) {
     render(); return;
   }
   if (S.phase !== 'play') return;
-  if (S.turn !== ME) { say(S.jump && S.jump.pi === ME ? 'Tap Jump in to burn it' : 'Hang on, not your go yet'); return; }
+  if (S.turn !== ME) { say('Hang on, not your go yet'); return; }
   const src = E.source(me);
   if (from !== src) { say(src === 'hand' ? 'Play your hand first' : 'Play your table cards next'); return; }
   const pool = me[src], c = pool.find(x => x.id === id);
@@ -1594,7 +1621,6 @@ $('#game').addEventListener('click', e => {
     if (a === 'play') act({ type: 'play', ids: ui.sel });
     else if (a === 'pickup') act({ type: 'pickup' });
     else if (a === 'ready') act({ type: 'ready' });
-    else if (a === 'jump') act({ type: 'jump' });
     else if (a === 'again') dealAgain();
     else if (a === 'lobby') showLobby();
     else if (a === 'table') backToTable();
@@ -1610,7 +1636,7 @@ function skipToEnd() {
   clearTimeout(timer);
   let g = 0, ev = null;
   while (S.phase === 'play' && g++ < 4000) {
-    ev = S.jump ? E.jumpIn(S, S.jump.pi) : E.apply(S, S.turn, E.botMove(S, S.turn));
+    ev = E.apply(S, S.turn, E.botMove(S, S.turn));
     if (ev.over) break;
   }
   if (ev) after(ev);
@@ -1651,7 +1677,6 @@ function showRules() {
     rl.fiveSkip && `<div class="sp"><span class="fx skip">${ICON.skip}</span><p><b>5 skips.</b> Goes on anything. The next player misses their go, and the one after must play 5 or higher (or a 2, 5 or 10). Two 5s skip two players.</p></div>`,
     rl.tenBurn && `<div class="sp"><span class="fx burn">${ICON.burn}</span><p><b>10 burns.</b> Goes on anything. The whole pile leaves the game and you go again.</p></div>`,
     rl.fourBurn && `<div class="sp"><span class="fx four">4×</span><p><b>Four of a kind burns.</b> All four in one go, or finishing a run of the same rank on top of the pile. The pile leaves the game and you go again.</p></div>`,
-    rl.fourBurn && rl.jumpIn && `<div class="sp"><span class="fx jumpin">${ICON.burn}</span><p><b>Jump in.</b> If the pile shows three 7s and you hold the last 7, you can play it out of turn to burn the pile, then it's your go. You get a few seconds to grab it.</p></div>`,
   ].filter(Boolean).join('');
   openModal(`<h2>How to play</h2>
     <p>Get rid of all your cards. The last player still holding any is the Shithead.</p>
