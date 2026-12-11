@@ -253,6 +253,14 @@ details.rules[open] summary::after{content:'Done'}
 .burnbox svg{width:26px;height:26px;flex:none}
 .burnbox b{display:block;font:400 19px/1.05 'Alfa Slab One',Georgia,serif}
 .burnbox span{font-weight:700;font-size:13.5px;line-height:1.25}
+.burnbox.tight{margin-top:6px;padding:4px 10px 4px 7px;gap:6px}
+.burnbox.tight svg{width:18px;height:18px}
+.burnbox.tight b{display:inline;font-size:15px;margin-right:5px}
+.burnbox.tight span{font-size:12.5px}
+.lastplay.tight{margin-top:5px;font-size:13px;gap:3px 5px}
+.lastplay.tight .av{width:22px;height:22px}
+.lastplay.tight .chip{height:20px;min-width:24px;font-size:12.5px}
+.lastplay.tight .lp-note{display:none}
 .need{background:var(--ink);color:var(--cream);font-weight:800;font-size:13px;line-height:1.25;padding:4px 11px;border-radius:12px;text-align:center}
 .need.any{background:var(--teal);color:#fff}
 .lastplay{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px 7px;margin-top:9px;max-width:100%;font-size:14.5px;line-height:1.2;color:var(--cream);text-align:center}
@@ -294,6 +302,7 @@ details.rules[open] summary::after{content:'Done'}
 .coach svg{width:16px;height:16px;flex:none}
 .coach .av svg{width:100%;height:100%}
 .mine-area{flex:none;padding-top:12px}
+.mine-area.done .slots,.mine-area.done .hand{display:none}
 .slots{--sw:54px;--sh:76px;display:flex;justify-content:center;gap:12px;height:calc(var(--sh) + 10px);align-items:flex-end}
 .slot{position:relative;width:var(--sw);height:calc(var(--sh) + 10px);--cw:var(--sw);--ch:var(--sh)}
 .slot .card{left:0}
@@ -314,6 +323,7 @@ details.rules[open] summary::after{content:'Done'}
 .actions button:disabled{opacity:.4;cursor:default;box-shadow:none}
 @media (max-height:760px){:root{--cw:58px;--ch:82px}.hand{--lift:16px}.slots{--sw:48px;--sh:68px}.table{margin:10px 0 8px}.actions .big{height:50px}}
 @media (max-height:640px){:root{--cw:52px;--ch:74px}.hand{--lift:13px;margin-top:4px}.slots{--sw:42px;--sh:59px;gap:10px}.top{height:42px}.ib{width:36px;height:36px}.seat{padding:5px 5px 5px}.seat .av{width:28px;height:28px}.tc{height:26px;margin-top:4px}.mini{width:17px;height:23px}.mini .mu{font-size:10px;padding-top:2px}.mini .mu small{font-size:9px}.bubble{min-height:26px;font-size:12px}.coach{min-height:40px;font-size:13.5px;padding:7px 10px}.mine-area{padding-top:8px}.actions{padding:6px 0 8px}.actions .big{height:46px;font-size:16px}.table{margin:8px 0 6px}}
+@media (max-height:560px){:root{--cw:48px;--ch:68px}.hand{--lift:10px;margin-top:2px}.slots{--sw:38px;--sh:53px;gap:8px}.top{height:36px}.top .wm{font-size:18px}.ib{width:32px;height:32px;border-radius:10px}.seat{padding:4px 5px}.seat .av{width:24px;height:24px}.seat .nm{font-size:12px}.seat .ct{font-size:11px}.tc{height:22px;margin-top:3px}.mini{width:15px;height:21px}.mini .mu{font-size:9px;padding-top:1px}.mini .mu small{font-size:8px}.bubble{min-height:22px;font-size:11.5px;bottom:3px}.coach{min-height:36px;font-size:13px;padding:5px 10px}.coach .av{width:24px!important;height:24px!important}.mine-area{padding-top:6px}.actions{padding:4px 0 6px}.actions .big{height:42px;font-size:15px}.table{margin:6px 0 5px}}
 </style>
 <div class="coach" id="coach"></div>
 <div class="mine-area">
@@ -607,7 +617,19 @@ const Engine = (() => {
     p.hand = all.slice(3);
   }
 
-  function botMove(st, pi) {
+  // Endgame trap: once the deck is gone, the next player's options are on show. If they're down to
+  // face-up cards, play something higher than all of them; if they're flipping blind, play high.
+  function stingTarget(st, pi) {
+    if (st.draw.length) return null;
+    const n = nextIdx(st, pi, 1);
+    if (n === pi) return null;
+    const q = st.players[n], qs = source(q);
+    if (qs === 'up') return q.up.some(c => isMagic(c.r, st.rules)) ? null : Math.max(...q.up.map(c => c.r));
+    if (qs === 'down') return 10;
+    return null;
+  }
+
+  function botMove(st, pi, opt = {}) {
     const p = st.players[pi], src = source(p), R = st.rules;
     if (src === 'down') return { type: 'down', idx: Math.floor(rnd(st) * p.down.length) };
     const by = {};
@@ -620,6 +642,16 @@ const Engine = (() => {
       return { type: 'play', ids: ids(run.rank) };
     const normal = ranks.filter(r => !isMagic(r, R)).sort((a, b) => a - b);
     const has10 = R.tenBurn && by[10], has2 = R.twoReset && by[2], has5 = R.fiveSkip && by[5];
+    // Not every time: real players miss chances, and it stops two players trapping each other forever.
+    const beat = opt.plain || rnd(st) < 0.2 ? null : stingTarget(st, pi);
+    if (beat !== null) {
+      const now = normal.filter(r => r > beat);
+      if (now.length) return { type: 'play', ids: ids(now[0]) };
+      // Holding a card they can't beat but can't play it yet? Reset with a 2 (you go again), then sting.
+      const held = Object.keys(by).map(Number).filter(r => !isMagic(r, R) && r > beat);
+      if (held.length && has2) return { type: 'play', ids: [by[2][0].id] };
+      if (held.length && has10 && st.pile.length >= 3) return { type: 'play', ids: [by[10][0].id] };
+    }
     // A little unpredictability, like a real player, which also stops endgame loops.
     if (normal.length && !st.draw.length && (has2 || has10 || has5) && rnd(st) < 0.25)
       return { type: 'play', ids: [(has10 && st.pile.length >= 3 ? by[10] : (has2 || has5 || has10))[0].id] };
@@ -1560,7 +1592,7 @@ function render() {
   const me = S.players[ME];
   const pool = S.phase === 'play' ? me[E.source(me)] || [] : me.hand;
   ui.sel = ui.sel.filter(id => pool.some(c => c.id === id));
-    renderOpps(); renderTable(); renderCoach(); renderMine();
+    renderOpps(); renderCoach(); renderMine(); renderTable();
 }
 function knownTag(p) {
   const kn = p.place ? [] : knownOf(p.i);
@@ -1591,7 +1623,7 @@ function renderOpps() {
       <div class="tc">${slots}</div>${bub}${knownTag(p)}</div>`;
   }).join('');
 }
-function lastPlayHTML() {
+function lastPlayHTML(tight) {
   const ev = S.last;
   if (!ev || !['play', 'pickup', 'flipfail'].includes(ev.type)) return `<div class="ticker" aria-live="polite">${esc(ui.ticker)}</div>`;
   const p = S.players[ev.pi], name = ev.pi === ME ? 'You' : esc(p.name);
@@ -1607,20 +1639,20 @@ function lastPlayHTML() {
     body = `<b>${name}</b> picked up ${ev.n} card${ev.n === 1 ? '' : 's'}`;
     if (ev.blocked && ev.pi !== ME) note = `Still had ${ev.blocked === 1 ? 'a card' : ev.blocked + ' cards'} in hand, so couldn't use the table cards yet.`;
   } else body = `<b>${name}</b> flipped ${chip(ev.card)} blind and picked up ${ev.n}`;
-  return `<div class="lastplay" aria-live="polite"><span class="av" style="background:${mat(p)}">${faceSVG(p.face)}</span><span>${body}</span>${pills.map(([c, t]) => `<span class="pill ${c}">${esc(t)}</span>`).join('')}${note ? `<span class="lp-note">${esc(note)}</span>` : ''}</div>`;
+  return `<div class="lastplay ${tight ? 'tight' : ''}" aria-live="polite"><span class="av" style="background:${mat(p)}">${faceSVG(p.face)}</span><span>${body}</span>${pills.map(([c, t]) => `<span class="pill ${c}">${esc(t)}</span>`).join('')}${note ? `<span class="lp-note">${esc(note)}</span>` : ''}</div>`;
 }
 function magicList() {
   const m = [S.rules.twoReset && '2', S.rules.fiveSkip && '5', S.rules.tenBurn && '10'].filter(Boolean);
   return m.length ? 'a ' + (m.length > 1 ? m.slice(0, -1).join(', ') + ' or ' + m[m.length - 1] : m[0]) : '';
 }
-function renderTable() {
+function renderTable(shrink = 0, squeeze = false) {
   const tb = $('#table');
   const H = tb.clientHeight || 300, Wt = tb.clientWidth || 360;
   const nd = E.need(S);
-  const roomy = H > 200, showNeed = S.phase === 'play' && roomy;
+  const roomy = H > 200 && !squeeze, tight = H < 190 || squeeze, showNeed = S.phase === 'play' && roomy;
   const reserved = 18 + 18 + 40 + (roomy ? 30 : 0) + 14;
   const cwW = (Wt - 20 - 2 * 48 - 2 * 12 - 18) / 2.35;
-  const cw = Math.round(Math.max(36, Math.min((H - reserved) * 0.7, 84, cwW)));
+  const cw = Math.round(Math.max(30, Math.min((H - reserved) * 0.7, 84, cwW) - shrink));
   const ch = Math.round(cw / 0.7), off = Math.round(cw * 0.45), pw = cw + 3 * off + 18;
   const last = S.last, fresh = Date.now() - ui.evAt < 400 && ui.ev === last ? last : null;
   const freshIds = last && last.type === 'play' && !last.burn ? last.cards : [];
@@ -1650,7 +1682,10 @@ function renderTable() {
     const wName = be.pi === ME ? 'You' : S.players[be.pi].name;
     const next = be.out ? (be.pi === ME ? "And you're out!" : `${wName} is out!`) : be.again ? (be.pi === ME ? 'Your go again.' : `${wName} goes again.`) : '';
     const lead = be.from === 'down' ? `${wName} flipped it blind. ` : '';
-    burnBox = `<div class="burnbox" role="status">${ICON.burn}<span><b>Burned!</b>${esc(lead + why + '. ' + next)}</span></div>`;
+    const short = be.burn === 'ten' ? 'A 10' : `Four ${names[be.rank] || be.rank + 's'}`;
+    burnBox = tight
+      ? `<div class="burnbox tight" role="status">${ICON.burn}<span><b>Burned!</b>${esc(short + (next ? ' · ' + next : ''))}</span></div>`
+      : `<div class="burnbox" role="status">${ICON.burn}<span><b>Burned!</b>${esc(lead + why + '. ' + next)}</span></div>`;
   }
   let needTxt = '';
   if (showNeed) {
@@ -1678,8 +1713,18 @@ function renderTable() {
       <div class="pile" style="--cw:${cw}px;--ch:${ch}px;--pw:${pw}px">${pileInner}${burnFx}${cntTxt ? `<span class="cnt">${cntTxt}</span>` : ''}</div>
       <div class="burnt ${S.burned ? '' : 'none'}">${ICON.burn}Burned<br>${S.burned}</div>
     </div>
-    ${burnBox || `${lastPlayHTML()}
+    ${burnBox || `${lastPlayHTML(tight)}
     ${needTxt ? `<span class="need ${nd.any ? 'any' : ''}">${needTxt}</span>` : ''}`}${reveal}`;
+  // Phones with both browser toolbars showing leave little height: shrink the pile until nothing is clipped.
+  const kids = [...tb.children].filter(el => getComputedStyle(el).position !== 'absolute');
+  if (kids.length) {
+    const used = kids[kids.length - 1].getBoundingClientRect().bottom - kids[0].getBoundingClientRect().top;
+    if (used + 14 > tb.clientHeight) {
+      if (!squeeze) renderTable(shrink, true);
+      else if (cw > 30 && shrink < 60) renderTable(shrink + 6, true);
+    }
+  }
+  tableH = tb.clientHeight;
 }
 function coachText() {
   const me = S.players[ME];
@@ -1701,10 +1746,8 @@ function coachText() {
   const src = E.source(me), nd = E.need(S), top = E.top(S);
   if (src === 'down') return { t: 'Blind cards! Tap a face-down card to flip it' + (nd.any ? '.' : `. It needs to beat ${rn(nd.min)}.`), cls: 'mine' };
   const pool = me[src];
-  if (!pool.some(c => E.canPlay(S, c.r))) return { t: `Nothing beats the ${rn(top.r)}. Pick up the pile.`, cls: 'mine' };
   if (ui.sel.length) {
     const c = pool.find(x => x.id === ui.sel[0]), n = ui.sel.length;
-    if (!E.canPlay(S, c.r)) return { t: `A ${rn(c.r)} won't beat the ${rn(top.r)}. Try another card.`, cls: 'err' };
     const run = E.topRun(S);
     let t = `Play ${n > 1 ? n + '× ' : ''}${rn(c.r)}?`;
     if (S.rules.tenBurn && c.r === 10) t += ' Burns the pile, then you go again.';
@@ -1739,13 +1782,14 @@ function renderMine() {
     if (u) {
       let cls = 'face';
       if (S.phase === 'swap' && ui.swapSel && ui.swapSel.id === u.id) cls += ' swapsel';
-      if (myGo && src === 'up') cls += ui.sel.includes(u.id) ? ' sel' : E.canPlay(S, u.r) ? ' live' : ' dim';
+      if (myGo && src === 'up' && ui.sel.includes(u.id)) cls += ' sel';
       inner += cardHTML(u, cls, `data-up="${u.id}"`);
     }
     if (!inner) inner = '<span class="gone"></span>';
     slots += `<div class="slot">${inner}</div>`;
   }
   $('#slots').innerHTML = slots;
+  document.querySelector('.mine-area').classList.toggle('done', !!me.place || S.phase === 'over');
   const hand = [...me.hand].sort((a, b) => sortKey(a) - sortKey(b));
   const hEl = $('#hand');
   const W = hEl.clientWidth || 340, cw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cw')) || 64;
@@ -1758,7 +1802,7 @@ function renderMine() {
   const html = hand.map((c, i) => {
     let cls = '';
     if (S.phase === 'swap' && ui.swapSel && ui.swapSel.id === c.id) cls = 'swapsel';
-    if (handOn) cls = ui.sel.includes(c.id) ? 'sel' : E.canPlay(S, c.r) ? '' : 'dim';
+    if (handOn && ui.sel.includes(c.id)) cls = 'sel';
     const h = cardHTML(c, cls, `data-hand="${c.id}"`, `left:${x0 + i * step}px;z-index:${i + 1}`);
     return myKnown.includes(c.id) ? h.replace('</button>', `<span class="seen" title="Everyone saw this blind flip">${ICON.eye}</span></button>`) : h;
   }).join('');
@@ -1773,7 +1817,7 @@ function renderMine() {
   else {
     const can = myGo && src !== 'down';
     const c = ui.sel.length ? me[src].find(x => x.id === ui.sel[0]) : null;
-    const ok = can && c && E.canPlay(S, c.r);
+    const ok = can && c;
     acts = `<button class="big ghost" data-act="pickup" ${can && S.pile.length ? '' : 'disabled'}>Pick up${S.pile.length ? ' ' + S.pile.length : ''}</button>
       <button class="big primary" data-act="play" ${ok ? '' : 'disabled'}>${ok ? `Play ${ui.sel.length > 1 ? ui.sel.length + '× ' : ''}${rn(c.r)}` : 'Play'}</button>`;
   }
@@ -1907,7 +1951,24 @@ function showResults() {
       : '<button class="big primary" data-m="again">Deal again</button><button class="big ghost" data-m="lobby">Change table or rules</button>'}<button class="big ghost" data-m="board">Leaderboard</button></div>`);
 }
 
-window.addEventListener('resize', () => render());
+let tableH = 0;
+try {
+  new ResizeObserver(() => { const h = $('#table').clientHeight; if (S && !$('#game').hidden && h && Math.abs(h - tableH) > 2) renderTable(); }).observe($('#table'));
+} catch (e) {}
+// Some browsers keep the old page size after a phone unfolds or rotates; nudging the viewport fixes it.
+let vpTimer = 0;
+function refreshViewport() {
+  clearTimeout(vpTimer);
+  vpTimer = setTimeout(() => {
+    const m = document.querySelector('meta[name=viewport]');
+    if (!m) return;
+    const c = m.getAttribute('content');
+    m.setAttribute('content', c + ', minimum-scale=1');
+    requestAnimationFrame(() => { m.setAttribute('content', c); render(); });
+  }, 250);
+}
+window.addEventListener('resize', () => { render(); refreshViewport(); });
+window.addEventListener('orientationchange', refreshViewport);
 function joinFromHash() {
   const m = location.hash.match(/join=([A-Za-z0-9]{5})/);
   if (!m || !online()) return false;
