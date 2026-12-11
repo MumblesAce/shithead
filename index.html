@@ -443,7 +443,8 @@ const Engine = (() => {
       seed: (opts.seed ?? Math.floor(Math.random() * 2 ** 31)) | 0,
       players: [], draw: [], pile: [], burned: 0, turn: 0, phase: 'swap',
       places: 0, loser: -1, seq: 0, last: null, jump: null, starter: -1, startRank: 0,
-      known: {}, // cards everyone saw go into a player's hand (failed blind flips)
+      known: {}, // cards everyone saw go into a player's hand (failed blind flips), shown on seats
+      seen: {},  // every card seen going into a hand (pick-ups too); only the computer players use this
     };
     const deck = makeDeck();
     for (let i = deck.length - 1; i > 0; i--) {
@@ -461,7 +462,31 @@ const Engine = (() => {
   }
 
   const err = error => ({ error });
-  function log(st, ev) { ev.seq = ++st.seq; st.last = ev; return ev; }
+  function log(st, ev) {
+    ev.seq = ++st.seq; st.last = ev;
+    checkStalemate(st, ev);
+    return ev;
+  }
+  // Rarely, the last players can only pass the same cards round forever (say, three aces nobody's
+  // table cards can beat). If the exact same position comes round ten times, end the game:
+  // whoever holds the most cards is the Shithead.
+  function checkStalemate(st, ev) {
+    if (st.phase !== 'play' || st.draw.length) return;
+    const progress = ev.burn || ev.out || (ev.type === 'play' && ev.from !== 'hand') || ev.type === 'flipfail';
+    if (progress || !st.loops) st.loops = {};
+    const key = st.turn + '|' + st.pile.map(c => c.id).join(',') + '|' + st.players.map(p => p.place ? '-' : p.hand.map(c => c.id).sort().join(',') + '/' + p.up.length + '/' + p.down.length).join(';');
+    let h = 0;
+    for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) | 0;
+    st.loops[h] = (st.loops[h] || 0) + 1;
+    if (st.loops[h] < 10) return;
+    const left = active(st).map(p => ({ p, n: p.hand.length + p.up.length + p.down.length }))
+      .sort((a, b) => a.n - b.n || ((a.p.i - st.turn + st.players.length) % st.players.length) - ((b.p.i - st.turn + st.players.length) % st.players.length));
+    for (const { p } of left.slice(0, -1)) p.place = ++st.places;
+    st.loser = left[left.length - 1].p.i;
+    st.players[st.loser].place = st.players.length;
+    st.phase = 'over'; st.jump = null;
+    ev.over = true; ev.stalemate = true;
+  }
 
   function swap(st, pi, handId, upId) {
     if (st.phase !== 'swap') return err('The swap is over');
@@ -521,6 +546,7 @@ const Engine = (() => {
     st.jump = null;
     st.pile.push(...cards);
     if (st.known && st.known[pi]) st.known[pi] = st.known[pi].filter(id => !cards.some(c => c.id === id));
+    if (st.seen && st.seen[pi]) st.seen[pi] = st.seen[pi].filter(id => !cards.some(c => c.id === id));
     const rank = cards[0].r;
     const ev = { type: 'play', pi, cards: cards.map(c => c.id), rank, from, jump: !!jump, burn: null, skipped: [], drew: 0, out: false };
     if (R.tenBurn && rank === 10) ev.burn = 'ten';
@@ -583,6 +609,8 @@ const Engine = (() => {
     const n = st.pile.length + 1;
     st.known = st.known || {};
     (st.known[pi] = st.known[pi] || []).push(c.id);
+    st.seen = st.seen || {};
+    (st.seen[pi] = st.seen[pi] || []).push(...st.pile.map(x => x.id), c.id);
     p.hand.push(...st.pile, c);
     st.pile = []; st.jump = null;
     st.turn = nextIdx(st, pi, 1);
@@ -597,6 +625,8 @@ const Engine = (() => {
     if (source(p) === 'down') return err('Flip one of your face-down cards');
     const n = st.pile.length;
     const blocked = p.hand.length && !p.hand.some(c => canPlay(st, c.r)) && p.up.some(c => canPlay(st, c.r)) ? p.hand.length : 0;
+    st.seen = st.seen || {};
+    (st.seen[pi] = st.seen[pi] || []).push(...st.pile.map(c => c.id));
     p.hand.push(...st.pile);
     st.pile = []; st.jump = null;
     st.turn = nextIdx(st, pi, 1);
@@ -617,19 +647,41 @@ const Engine = (() => {
     p.hand = all.slice(3);
   }
 
+  const rankOf = id => ({ J: 11, Q: 12, K: 13, A: 14 }[id.slice(0, -1)] || +id.slice(0, -1));
+  // What a watching player would know is in someone's hand: cards seen picked up or flipped, still held.
+  function seenIn(st, pi) {
+    const ids = new Set([...((st.seen && st.seen[pi]) || []), ...((st.known && st.known[pi]) || [])]);
+    return st.players[pi].hand.filter(c => ids.has(c.id));
+  }
+
   // Endgame trap: once the deck is gone, the next player's options are on show. If they're down to
   // face-up cards, play something higher than all of them; if they're flipping blind, play high.
-  function stingTarget(st, pi) {
+  function stingTarget(st, pi, opt = {}) {
     if (st.draw.length) return null;
     const n = nextIdx(st, pi, 1);
     if (n === pi) return null;
     const q = st.players[n], qs = source(q);
     if (qs === 'up') return q.up.some(c => isMagic(c.r, st.rules)) ? null : Math.max(...q.up.map(c => c.r));
     if (qs === 'down') return 10;
+    // A hand made up entirely of cards everyone saw them pick up is as good as face up.
+    if (qs === 'hand' && opt.memSting) {
+      const k = seenIn(st, n);
+      if (k.length === q.hand.length && !k.some(c => isMagic(c.r, st.rules))) return Math.max(...k.map(c => c.r));
+    }
     return null;
   }
 
+  // Optional moves the computer can weigh up; each mode was picked by simulating it against the alternatives.
+  // dig: neutral in simulation but human-like, so kept. five: using a 5 just for an extra go lost
+  // clearly more often (it's better saved as an escape card), so it stays off. split: keeping one of
+  // a pair of queens, kings or aces back for next go lost noticeably less often.
+  // split only while the deck lasts: once it's gone, two players holding cards back can loop forever.
+  const BOT = { dig: 'always', five: 'off', split: true, splitFrom: 12, splitWhen: 'deck', bait: 'headsUp', memSting: false };
   function botMove(st, pi, opt = {}) {
+    // Safety net: in a game that's dragging on far longer than any normal game, drop the clever moves
+    // and play more loosely, so computer players can never get stuck passing the same pile around.
+    const long = st.seq > 400;
+    const o = long ? { ...BOT, ...opt, dig: 'off', split: false } : { ...BOT, ...opt };
     const p = st.players[pi], src = source(p), R = st.rules;
     if (src === 'down') return { type: 'down', idx: Math.floor(rnd(st) * p.down.length) };
     const by = {};
@@ -643,7 +695,19 @@ const Engine = (() => {
     const normal = ranks.filter(r => !isMagic(r, R)).sort((a, b) => a - b);
     const has10 = R.tenBurn && by[10], has2 = R.twoReset && by[2], has5 = R.fiveSkip && by[5];
     // Not every time: real players miss chances, and it stops two players trapping each other forever.
-    const beat = opt.plain || rnd(st) < 0.2 ? null : stingTarget(st, pi);
+    // Bait a burn: hold 2+ of a rank whose other copies the next player is known to hold? Play all but
+    // one, let them add theirs, then finish the four with the last one, burn the pile and go again.
+    if (o.bait && R.fourBurn && !long && (o.bait === 'any' || active(st).length === 2) && rnd(st) < 0.8) {
+      const nx = nextIdx(st, pi, 1);
+      if (nx !== pi) {
+        const theirs = seenIn(st, nx);
+        for (const r of normal) {
+          const mine = by[r].length, onPile = run.rank === r ? run.k : 0, held = theirs.filter(c => c.r === r).length;
+          if (mine >= 2 && held && onPile + mine + held === 4) return { type: 'play', ids: ids(r).slice(0, mine - 1) };
+        }
+      }
+    }
+    const beat = opt.plain || long || rnd(st) < 0.2 ? null : stingTarget(st, pi, o);
     if (beat !== null) {
       const now = normal.filter(r => r > beat);
       if (now.length) return { type: 'play', ids: ids(now[0]) };
@@ -652,11 +716,28 @@ const Engine = (() => {
       if (held.length && has2) return { type: 'play', ids: [by[2][0].id] };
       if (held.length && has10 && st.pile.length >= 3) return { type: 'play', ids: [by[10][0].id] };
     }
+    // Two players: a 5 skips the opponent, so it's a free extra go. Only worth it with a follow-up
+    // ready, because after the 5 you must play 5 or higher yourself.
+    const fiveOk = o.five === 'any' || (o.five === 'endgame' && !st.draw.length) || (o.five === 'late' && st.draw.length <= 6);
+    if (!opt.no5 && fiveOk && has5 && active(st).length === 2 && normal.length) {
+      const follow = Object.keys(by).map(Number).some(r => (r >= 5 && !isMagic(r, R)) || (isMagic(r, R) && r !== 5) || (r === 5 && by[5].length > 1));
+      if (follow && rnd(st) < (st.draw.length ? 0.45 : 0.7)) return { type: 'play', ids: [by[5][0].id] };
+    }
+    // Dig for better cards: while the deck lasts, playing a pair draws two fresh cards. So a pair of
+    // 8s can be better than a lone 7, as long as it's only a little higher and not a card worth keeping.
+    const digOk = o.dig === 'always' || (o.dig === 'noMagic' && !has2 && !has5 && !has10 && st.draw.length >= 6) || (o.dig === 'early' && st.draw.length >= 15);
+    if (!opt.noDig && digOk && src === 'hand' && st.draw.length >= 2 && normal.length > 1 && by[normal[0]].length === 1) {
+      const pair = normal.find(r => r > normal[0] && r - normal[0] <= 2 && r <= 9 && by[r].length >= 2);
+      if (pair && rnd(st) < 0.6) return { type: 'play', ids: ids(pair) };
+    }
     // A little unpredictability, like a real player, which also stops endgame loops.
     if (normal.length && !st.draw.length && (has2 || has10 || has5) && rnd(st) < 0.25)
       return { type: 'play', ids: [(has10 && st.pile.length >= 3 ? by[10] : (has2 || has5 || has10))[0].id] };
-    if (normal.length > 1 && rnd(st) < 0.15) return { type: 'play', ids: ids(normal[1]) };
-    if (normal.length) return { type: 'play', ids: ids(normal[0]) };
+    // Holding two or more high cards: play one and keep the other as a safe card for next go.
+    const splitOk = o.split && src === 'hand' && (o.splitWhen !== 'deck' || st.draw.length > 0) && rnd(st) < (o.splitP ?? 1);
+    const pick = r => (splitOk && r >= o.splitFrom && by[r].length >= 2 ? [by[r][0].id] : ids(r));
+    if (normal.length > 1 && rnd(st) < (long ? 0.4 : 0.15)) return { type: 'play', ids: pick(normal[1]) };
+    if (normal.length) return { type: 'play', ids: pick(normal[0]) };
     if (has10 && (st.pile.length >= 4 || (!has2 && !has5))) return { type: 'play', ids: [by[10][0].id] };
     if (has2) return { type: 'play', ids: [by[2][0].id] };
     if (has5) return { type: 'play', ids: ids(5) };
@@ -670,7 +751,7 @@ const Engine = (() => {
     const known = {};
     for (const p of st.players) known[p.i] = Engine.known(st, p.i);
     return {
-      ...st, seed: 0, draw: hide(st.draw), known, knownPub: true,
+      ...st, seed: 0, draw: hide(st.draw), known, knownPub: true, seen: {},
       jump: st.jump && st.jump.pi === seat ? st.jump : null,
       players: st.players.map(p => ({
         i: p.i, pid: p.pid || null, name: p.name, bot: p.bot, face: p.face, place: p.place, ready: p.ready, away: !!p.away,
@@ -1553,10 +1634,15 @@ function describe(ev) {
   if (ev.out) t += ev.pi === ME ? ` You're out!` : ` ${w} is out!`;
   return t;
 }
+function stalemateText() {
+  const l = S.players[S.loser];
+  return `Stalemate: the same cards kept going round and nobody could get out. ${l.i === ME ? 'You held' : l.name + ' held'} the most cards, so ${l.i === ME ? "you're" : "they're"} the Shithead.`;
+}
 function bubble(i, text, cls = '') { if (i !== ME) ui.bubbles[i] = { text, cls, at: Date.now() }; }
 function onEvent(ev) {
   ui.ev = ev; ui.evAt = Date.now();
   const d = describe(ev); if (d) ui.ticker = d;
+  if (ev.stalemate) ui.ticker = stalemateText();
   ui.burn = ev.type === 'play' && ev.burn && ev.burnShow ? { at: Date.now(), ev } : null;
   const blind = ev.type === 'flipfail' || (ev.type === 'play' && ev.from === 'down');
   ui.reveal = blind ? { pi: ev.pi, card: ev.type === 'flipfail' ? ev.card : ev.cards[0], ok: ev.type !== 'flipfail', n: ev.n, burn: ev.burn, again: ev.again, out: ev.out, skipped: ev.skipped || [], at: Date.now() } : null;
@@ -1945,6 +2031,7 @@ function showResults() {
   const rv = rivalsHTML(S.players.filter(p => p.i !== ME && (mode === 'computer' || !p.bot)).map(pidOf), mode);
   openModal(`<span class="stamp">Shithead</span><h2>${loser.i === ME ? "It's you. You're the Shithead." : esc(loser.name) + ' is the Shithead'}</h2>
     <ul class="order">${list}</ul>
+    ${S.last && S.last.stalemate ? `<p class="note">${esc(stalemateText())}</p>` : ''}
     ${rv ? `<h3>Head to head</h3>${rv}` : ''}
     <div class="btns">${net.mode === 'guest' ? `<p class="note">Waiting for ${esc(room ? room.host : 'the host')} to deal again.</p><button class="big ghost" data-m="leave">Leave table</button>`
       : net.mode === 'host' ? '<button class="big primary" data-m="again">Deal again</button><button class="big ghost" data-m="table">Back to the table</button>'
